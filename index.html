@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>MiraSTORE Games — телефонный перекуп</title>
+<style>
+  :root{
+    --bg:#0a0c10;--panel:#171b22;--panel2:#20262f;--ink:#e8eef5;--muted:#8993a0;
+    --accent:#3fb950;--buy:#3fb950;--sell:#f0883e;--danger:#f85149;--info:#58a6ff;--line:#2a3140;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{background:#05070a;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:10px;overscroll-behavior:none}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,select,textarea{font-family:inherit;color:var(--ink)}
+  .hidden{display:none!important}
+  #screen{width:100%;max-width:430px;height:min(92vh,780px);background:var(--bg);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;overflow:hidden;box-shadow:0 24px 70px rgba(0,0,0,.6);position:relative}
+  .statusbar{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 6px;font-size:12px;color:var(--muted);flex:none;background:var(--bg)}
+  #screenBody{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative}
+  .vstack{display:none;height:100%;flex-direction:column}
+  .vstack.active{display:flex}
+  .navheader{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);flex:none;background:var(--bg)}
+  .navheader .title{font-size:15px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .back{width:32px;height:32px;border-radius:8px;background:var(--panel2);font-size:16px;display:flex;align-items:center;justify-content:center;flex:none}
+  .back:hover{background:var(--line)}
+  .view-wrap{flex:1;overflow-y:auto;padding:14px}
+  /* phone home */
+  .phone-screen{flex:1;overflow-y:auto;padding:10px 14px 22px;background:linear-gradient(160deg,#0f1a26 0%,#0c1522 100%)}
+  .phone-title{text-align:center;font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin:4px 0 14px}
+  .app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;justify-items:center}
+  .app{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink);cursor:pointer;text-decoration:none}
+  .app .ic{width:56px;height:56px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#04140a;box-shadow:0 6px 14px rgba(0,0,0,.4);position:relative}
+  .app .nm{font-size:11px;color:#c6d0db;text-align:center;line-height:1.15}
+  .badge{position:absolute;top:-6px;right:-6px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+  .ic.mira{background:linear-gradient(135deg,#7effa1,#1fbf5a)}
+  .ic.meet{background:linear-gradient(135deg,#7cb5ff,#2e6fd8)}
+  .ic.stock{background:linear-gradient(135deg,#ffb27c,#e0652a)}
+  .ic.bank{background:linear-gradient(135deg,#ffd27c,#e09a1f)}
+  .ic.stats{background:linear-gradient(135deg,#7ce3ff,#1fa8c9)}
+  .ic.set{background:linear-gradient(135deg,#9aa5b1,#5c6673)}
+  .ic.admin{background:linear-gradient(135deg,#ffb27c,#c0392b)}
+  .ic.info{background:linear-gradient(135deg,#7cdc8f,#1f8f3a)}
+  .ic.log{background:linear-gradient(135deg,#c2a5ff,#7b5fd0)}
+  .dock{margin-top:22px;display:flex;justify-content:center}
+  .dock .app .ic{background:linear-gradient(135deg,#5e6773,#343c48)}
+  /* controls */
+  .btn{background:var(--panel2);border-radius:10px;padding:10px 13px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid transparent;transition:.15s;color:var(--ink)}
+  .btn:hover{filter:brightness(1.12)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.block{width:100%}
+  .btn.accent{background:var(--accent);color:#04140a;font-weight:700}
+  .btn.sell{background:var(--sell);color:#1a0d00;font-weight:700}
+  .btn.danger{background:var(--danger);color:#fff}
+  .btn.info{background:var(--info);color:#03121a}
+  .btn.ghost{background:transparent;border:1px solid var(--line)}
+  .btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+  .btn.warn{background:var(--sell);color:#1a0d00}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+  .card h3{font-size:14px;margin-bottom:8px}
+  .muted{color:var(--muted)}.small{font-size:12px}
+  .tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:6px;font-weight:600}
+  .tag.green{background:#123b1d;color:var(--buy)}
+  .tag.orange{background:#3a2410;color:var(--sell)}
+  .tag.blue{background:#122c44;color:var(--info)}
+  .tag.red{background:#3b1216;color:var(--danger)}
+  .tag.purple{background:#2a1d44;color:#c2a5ff}
+  .tag.gold{background:#443112;color:#ffd27c}
+  .list-item{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+  .list-item:last-child{border-bottom:none}
+  .list-item .name{font-size:14px;font-weight:600}
+  .list-item .sub{font-size:12px;color:var(--muted)}
+  .row{display:flex;gap:8px;align-items:center}
+  .row.spread{justify-content:space-between}.grow{flex:1;min-width:0}.wrap{flex-wrap:wrap}
+  .seg-control{display:flex;background:var(--panel2);border-radius:10px;padding:3px;gap:3px;margin-bottom:12px}
+  .seg-control button{flex:1;padding:8px;border-radius:8px;font-size:13px;color:var(--muted)}
+  .seg-control button.on{background:var(--accent);color:#04140a;font-weight:700}
+  .field{margin-bottom:11px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+  .field input{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px;font-size:14px}
+  .field input:focus{outline:none;border-color:var(--accent)}
+  .auth-err{color:var(--danger);font-size:13px;text-align:center;min-height:18px;margin:2px 0 8px}
+  /* auth */
+  #authView{width:100%;max-width:420px;display:none;flex-direction:column;justify-content:center;padding:18px;min-height:640px}
+  #authView.show{display:flex}
+  .auth-logo{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,#4ade80,#15803d);display:flex;align-items:center;justify-content:center;font-size:34px;color:#04140a;font-weight:900;margin:0 auto 14px}
+  .auth-title{text-align:center;font-size:22px;font-weight:800}
+  .auth-sub{text-align:center;color:var(--muted);font-size:13px;margin:4px 0 24px}
+  .switch-line{text-align:center;font-size:13px;color:var(--muted);margin-top:12px}
+  .switch-line a{color:var(--info);cursor:pointer}
+  .role-hint{font-size:12px;color:var(--muted);text-align:center;margin-top:16px;line-height:1.6}
+  .logo-badge{text-align:center;margin-top:26px;color:var(--muted);font-size:11px;letter-spacing:1px}
+  /* meeting */
+  .meeting{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+  .meeting .who{font-weight:700;font-size:14px}
+  .meeting .desc{font-size:12px;color:var(--muted);margin:3px 0}
+  .dir{font-size:10px;padding:2px 7px;border-radius:6px;font-weight:600}
+  .dir.in{background:#123b1d;color:var(--buy)}
+  .dir.out{background:#122c44;color:var(--info)}
+  .red{color:var(--danger)}.green{color:var(--buy)}.info{color:var(--info)}
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-bg.show{display:flex}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;max-width:380px;width:100%;max-height:90vh;overflow-y:auto}
+  .modal h3{font-size:17px;margin-bottom:12px}
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:10px 18px;border-radius:24px;font-size:13px;z-index:200;box-shadow:0 8px 24px rgba(0,0,0,.5);opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1}
+  .admin-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .admin-sum .box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+  .admin-sum .box .k{font-size:10px;color:var(--muted);text-transform:uppercase}
+  .admin-sum .box .v{font-size:18px;font-weight:700}
+  .log-line{font-size:11px;color:var(--muted);padding:4px 0;border-bottom:1px dotted var(--line);font-family:Consolas,monospace;line-height:1.5}
+  .log-line .t{color:#5a6b7a}.log-line .u{color:var(--info)}
+  .price-up{color:var(--buy)}.price-down{color:var(--danger)}
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="authView">
+  <div class="auth-logo">MS</div>
+  <div class="auth-title">MiraSTORE Games</div>
+  <div class="auth-sub">Бизнес-симулятор «Телефонный перекуп»</div>
+  <div id="authBox"></div>
+  <div class="role-hint">Создатель — первая зарегистрированная учётная запись.<br>Домен: <b>mirastore.games</b></div>
+  <div class="logo-badge">© MiraSTORE Games</div>
+</div>
+
+<!-- GAME PHONE -->
+<div id="screen" class="hidden">
+  <div class="statusbar"><span id="stTime">09:41</span><span>MiraSTORE</span><span>🔋</span></div>
+  <div id="screenBody">
+    <div class="vstack" id="view-home"><div class="phone-screen">
+      <div class="phone-title">Главный экран</div>
+      <div class="app-grid" id="homeApps"></div>
+      <div class="dock" id="homeDock"></div>
+    </div></div>
+
+    <div class="vstack" id="view-lenta">
+      <div class="navheader"><button class="back">‹</button><div class="title">Миравито <span style="color:var(--sell)">· рынок</span></div></div>
+      <div class="view-wrap">
+        <div class="row spread" style="margin-bottom:10px">
+          <div class="brand" style="font-size:18px;font-weight:800">Mira<i style="color:var(--sell)">Vito</i></div>
+          <span class="small muted">Баланс: <b id="lentaBal" style="color:var(--buy)">0</b></span>
+        </div>
+        <div class="seg-control" id="lentaSeg">
+          <button data-tab="buy">🛒 Купить</button><button data-tab="my">📦 Мои</button>
+        </div>
+        <div id="lentaContent"></div>
+      </div>
+    </div>
+
+    <div class="vstack" id="view-meet">
+      <div class="navheader"><button class="back">‹</button><div class="title">Встречи</div></div>
+      <div class="view-wrap">
+        <div id="meetUpd" class="card hidden" style="background:#0d1f33;border-color:#1b3a5c"></div>
+        <div class="seg-control" id="meetSeg">
+          <button data-tab="in">Входящие</button><button data-tab="out">Исходящие</button>
+        </div>
+        <div id="meetContent"></div>
+      </div>
+    </div>
+
+    <div class="vstack" id="view-viewStock">
+      <div class="navheader"><button class="back">‹</button><div class="title">Мой склад</div></div>
+      <div class="view-wrap" id="stockContent"></div>
+    </div>
+
+    <div class="vstack" id="view-bank">
+      <div class="navheader"><button class="back">‹</button><div class="title">Кошелёк</div></div>
+      <div class="view-wrap" id="bankContent"></div>
+    </div>
+
+    <div class="vstack" id="view-stats">
+      <div class="navheader"><button class="back">‹</button><div class="title">Статистика</div></div>
+      <div class="view-wrap" id="statsContent"></div>
+    </div>
+
+    <div class="vstack" id="view-settings">
+      <div class="navheader"><button class="back">‹</button><div class="title">Настройки</div></div>
+      <div class="view-wrap" id="settingsContent"></div>
+    </div>
+
+    <div class="vstack" id="view-admin">
+      <div class="navheader"><button class="back">‹</button><div class="title">🛡️ Админ-консоль</div></div>
+      <div class="view-wrap" id="adminContent"></div>
+    </div>
+
+    <div class="vstack" id="view-logview">
+      <div class="navheader"><button class="back">‹</button><div class="title">Системные логи</div></div>
+      <div class="view-wrap" id="logContent"></div>
+    </div>
+
+    <div class="vstack" id="view-info">
+      <div class="navheader"><button class="back">‹</button><div class="title">О себе</div></div>
+      <div class="view-wrap" id="infoContent"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+
+var DOMAIN='mirastore.games';
+var STORE_KEY='mirastore_data_v1';
+var SESS_KEY='mirastore_session_v1';
+var SET_KEY='mirastore_settings_'+(function(){return DOMAIN.replace(/[^a-z0-9]/g,'');})();
+
+var PHONES=[
+  {id:'s',name:'Samsung Galaxy',base:42000,color:'#3fb950',vol:0.020,emo:'📱'},
+  {id:'a',name:'Apple iPhone',base:61000,color:'#58a6ff',vol:0.018,emo:'🍎'},
+  {id:'x',name:'Xiaomi Redmi',base:16500,color:'#f778ba',vol:0.045,emo:'📲'},
+  {id:'p',name:'Google Pixel',base:29000,color:'#d29922',vol:0.035,emo:'🤖'},
+  {id:'h',name:'Honor Magic',base:22000,color:'#a371f7',vol:0.050,emo:'🌙'},
+  {id:'o',name:'OnePlus',base:52000,color:'#f8411f',vol:0.02,emo:'⚡'},
+  {id:'n',name:'Nokia',base:9000,color:'#0aa',vol:0.06,emo:'💥'},
+  {id:'v',name:'Vivo',base:25000,color:'#4a9eff',vol:0.04,emo:'📸'}
+];
+var NPCA=['Артём','Макс','Даниил','Тимур','Никита','Егор','Марк','Влад','Рома','Дима'];
+var NPCS=['Сергей','Игорь','Павел','Юрий','Антон','Виктор','Олег','Фёдор'];
+var NPCSUF=['ов','ев','ич','ин','овский','евский','еев'];
+
+var DB={accounts:{},listings:[],meetings:[],log:[],nextId:1};
+var ME=null;
+var VIEW=null;
+var timer=null;
+
+/* ---------- storage ---------- */
+function loadDB(){try{var r=localStorage.getItem(STORE_KEY);if(r)DB=JSON.parse(r);}catch(e){}}
+function saveDB(){try{localStorage.setItem(STORE_KEY,JSON.stringify(DB));}catch(e){}}
+function SESS(){try{var r=localStorage.getItem(SESS_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
+function setSess(u){try{localStorage.setItem(SESS_KEY,JSON.stringify({u:u}));}catch(e){}}
+function clearSess(){try{localStorage.removeItem(SESS_KEY);}catch(e){}}
+function acc(u){return DB.accounts[u];}
+function me(){return acc(ME);}
+function isCreator(u){var a=acc(u);return a&&a.role==='creator';}
+function isAdmin(u){var a=acc(u);return a&&(a.role==='admin'||a.role==='creator');}
+function addLog(u,act,detail){DB.log.unshift({t:Date.now(),u:u,a:act,d:detail||''});if(DB.log.length>3000)DB.log.length=3000;saveDB();}
+function nowT(){return Date.now();}
+
+/* ---------- helpers ---------- */
+function $(id){return document.getElementById(id);}
+function e(tag,cls,html){var x=document.createElement(tag);if(cls)x.className=cls;if(html!==undefined)x.innerHTML=html;return x;}
+function fmt(n){return Math.round(n).toLocaleString('ru-RU')+' ₽';}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._x);t._x=setTimeout(function(){t.classList.remove('show');},2200);}
+function phone(id){return PHONES.find(function(p){return p.id===id;});}
+function ownedCount(a){var n=0;if(!a.owned)return 0;for(var k in a.owned)n+=a.owned[k];return n;}
+function ownedList(a){var r=[];for(var k in (a.owned||{}))if(a.owned[k]>0)r.push({p:phone(k),q:a.owned[k]});return r;}
+function randInt(n){return Math.floor(Math.random()*n);}
+function chance(p){return Math.random()<p;}
+function pick(a){return a[randInt(a.length)];}
+function idn(){return 'id'+(DB.nextId++);}
+function npcName(isSeller){return pick(isSeller?NPCS:NPCA);}
+
+/* account itself: market prices */
+/* per-account market (drift). store in local session cache? keep on account.market with lazily init in real time */
+function priceOf(a,pid){
+  a.market=a.market||{};
+  if(typeof a.market[pid]!=='number'){
+    var base=phone(pid).base;
+    var drift=1+(Math.random()-0.5)*0.10;
+    a.market[pid]=Math.round(base*Math.max(0.7,Math.min(1.3,drift)));
+  }
+  return a.market[pid];
+}
+
+/* ---------- settings ---------- */
+function settings(){try{var r=localStorage.getItem(SET_KEY);return r?JSON.parse(r):{};}catch(e){return{};}}
+function setSetting(k,v){var s=settings();s[k]=v;try{localStorage.setItem(SET_KEY,JSON.stringify(s));}catch(e){}}
+function prefer(k,def){var s=settings();return (k in s)?s[k]:def;}
+
+/* ============================================================
+   AUTH
+============================================================ */
+function renderAuth(){
+  var box=$('authBox');var mode=box._mode||'login';box._mode=mode;
+  box.innerHTML=
+   '<div class="field"><label>Логин</label><input id="aU" autocomplete="username"></div>'+
+   '<div class="field"><label>Пароль</label><input id="aP" type="password" autocomplete="current-password"></div>'+
+   (mode==='reg'?'<div class="field"><label>Повторите пароль</label><input id="aP2" type="password"></div>':'')+
+   '<div class="auth-err" id="aErr"></div>'+
+   '<button class="btn accent block" id="aGo">'+(mode==='reg'?'Создать аккаунт':'Войти')+'</button>'+
+   '<div class="switch-line">'+(mode==='reg'?'Уже есть аккаунт? <a id="aSw">Войти</a>':'Нет аккаунта? <a id="aSw">Регистрация</a>')+'</div>';
+  $('aU').addEventListener('keydown',function(x){if(x.key==='Enter')submit();});
+  $('aP').addEventListener('keydown',function(x){if(x.key==='Enter')submit();});
+  var p2=$('aP2');if(p2)p2.addEventListener('keydown',function(x){if(x.key==='Enter')submit();});
+  $('aGo').onclick=submit;
+  $('aSw').onclick=function(){box._mode=(mode==='reg'?'login':'reg');renderAuth();};
+  function submit(){
+    var u=($('aU').value||'').trim();
+    var p=$('aP').value;
+    var err=null;
+    if(!u||!p){err='Заполните все поля';}
+    if(!err&&mode==='reg'){
+      var p2v=$('aP2').value;
+      if(p.length<4)err='Пароль минимум 4 символа';
+      else if(p!==p2v)err='Пароли не совпадают';
+      else if(acc(u))err='Этот логин уже занят';
+    }
+    if(err){$('aErr').textContent=err;return;}
+    if(mode==='reg'){
+      var first=Object.keys(DB.accounts).length===0;
+      DB.accounts[u]={user:u,pass:p,role:first?'creator':'player',
+        money:first?100000:prefer('startMoney',30000),
+        bank:0,owned:{},market:{},listings:[],stats:{buy:0,sell:0,gain:0,deals:0},
+        created:nowT(),lastSeen:nowT(),active:true};
+      addLog(u,'register','Регистрация ('+(first?'создатель':'игрок')+')');
+      enter(u);
+    }else{
+      var a=acc(u);
+      if(!a){$('aErr').textContent='Пользователь не найден';return;}
+      if(a.pass!==p){$('aErr').textContent='Неверный пароль';return;}
+      addLog(u,'login','Вход в систему');
+      enter(u);
+    }
+  }
+}
+function enter(u){
+  ME=u;setSess(u);acc(u).lastSeen=nowT();acc(u).active=true;saveDB();
+  $('authView').classList.remove('show');
+  $('screen').classList.remove('hidden');
+  showView('home');
+  if(!timer)timer=setInterval(tick,3500);
+  tick();
+}
+
+/* ============================================================
+   ROUTING
+============================================================ */
+function showView(v){
+  if(v==='admin'&&!isAdmin(ME)){toast('Нет доступа');return;}
+  VIEW=v;
+  document.querySelectorAll('.vstack').forEach(function(x){x.classList.remove('active');});
+  $('view-'+v).classList.add('active');
+  var renderers={home:renderHome,lenta:renderLenta,meet:renderMeetings,viewStock:renderStock,bank:renderBank,stats:renderStats,settings:renderSettings,admin:renderAdmin,logview:renderLog,info:renderInfo};
+  if(renderers[v])renderers[v]();
+  $('screenBody').scrollTop=0;
+  var vw=$('view-'+v).querySelector('.view-wrap');if(vw)vw.scrollTop=0;
+}
+document.body.addEventListener('click',function(ev){
+  var t=ev.target.closest('[data-go]');
+  if(t){ev.preventDefault();showView(t.getAttribute('data-go'));return;}
+  var b=ev.target.closest('.back');
+  if(b){ev.preventDefault();showView('home');}
+});
+
+function homeApps(){
+  var apps=[];
+  apps.push({go:'lenta',ic:'mira',nm:'Миравито',gl:'M'});
+  apps.push({go:'meet',ic:'meet',nm:'Встречи',gl:'🤝',badge:meetPending()});
+  apps.push({go:'viewStock',ic:'stock',nm:'Мой склад',gl:'🛒'});
+  apps.push({go:'bank',ic:'bank',nm:'Кошелёк',gl:'💰'});
+  apps.push({go:'stats',ic:'stats',nm:'Статистика',gl:'📈'});
+  apps.push({go:'settings',ic:'set',nm:'Настройки',gl:'⚙️'});
+  if(isAdmin(ME))apps.push({go:'admin',ic:'admin',nm:'Админка',gl:'🛡️'});
+  apps.push({go:'info',ic:'info',nm:'О себе',gl:'👤'});
+  return apps;
+}
+function renderHome(){
+  var a=me();
+  var g=$('homeApps');g.innerHTML='';
+  homeApps().forEach(function(app){
+    var it=e('a','app');it.setAttribute('data-go',app.go);
+    var ic=e('div','ic '+app.ic);
+    if(app.badge>0){ic.appendChild(elBadge(app.badge));}
+    ic.appendChild(document.createTextNode(app.gl));
+    var nm=e('div','nm',esc(app.nm));
+    it.appendChild(ic);it.appendChild(nm);
+    g.appendChild(it);
+  });
+  var d=$('homeDock');d.innerHTML='';
+  var lp=e('a','app');lp.setAttribute('data-go','logview');
+  var lc=e('div','ic log');lc.textContent='📜';var ln=e('div','nm','Логи');
+  lp.appendChild(lc);lp.appendChild(ln);d.appendChild(lp);
+}
+function elBadge(n){var b=e('span','badge',n>99?'99+':n);return b;}
+function meetPending(){
+  if(!ME)return 0;
+  return DB.meetings.filter(function(m){return m.for===ME&&m.dir==='in'&&m.status==='pending';}).length;
+}
+
+/* ============================================================
+   MIRAVITO
+============================================================ */
+var lentaTab='buy';
+function renderLenta(){
+  var a=me();
+  $('lentaBal').textContent=fmt(a.money);
+  // seg
+  var seg=$('lentaSeg');
+  seg.querySelectorAll('button').forEach(function(b){
+    var on=b.getAttribute('data-tab')===lentaTab;
+    b.classList.toggle('on',on);
+    b.onclick=function(){lentaTab=b.getAttribute('data-tab');renderLenta();};
+  });
+  var c=$('lentaContent');c.innerHTML='';
+  if(lentaTab==='buy')renderLentaBuy(c,a);
+  else renderLentaMy(c,a);
+}
+function onSaleListings(){
+  // NPC + other players' active listings
+  var out=[];
+  DB.listings.forEach(function(L){
+    if(L.status!=='active')return;
+    out.push(L);
+  });
+  return out;
+}
+function ensureNpcSupply(){
+  // NPC phones always available
+  var forSale={};
+  DB.listings.forEach(function(L){if(L.owner==='npc'&&L.status==='active')forSale[L.phone]=1;});
+  var want=3;
+  var missing=PHONES.filter(function(p){return !forSale[p.id];}).slice(0,want);
+  missing.forEach(function(p){
+    var price=priceOf(me(),p.id);
+    DB.listings.push({id:idn(),owner:'npc',ownerName:npcName(true),phone:p.id,qty:randInt(3)+1,price:price,status:'active',created:nowT()});
+  });
+}
+function renderLentaBuy(c,a){
+  ensureNpcSupply();
+  var list=onSaleListings().filter(function(L){return L.owner!==('u'+ME);});
+  var marketNote=e('div','card');
+  marketNote.appendChild(e('div','small muted','💰 На продажу по цене рынка. Нажмите «Предложить встречу» — продавец ответит, и сделка пройдёт на встрече, а не мгновенно.'));
+  c.appendChild(marketNote);
+  if(list.length===0){c.appendChild(e('div','muted small','Пока нет объявлений. Загляните позже.'));return;}
+  list.forEach(function(L){
+    var p=phone(L.phone);
+    var card=e('div','card');
+    var head=e('div','row spread');
+    var l=e('div','row');
+    l.appendChild(e('div','',p.emo+' '+p.name));
+    head.appendChild(l);
+    head.appendChild(e('span','tag '+(L.ownerName==='npc'?'blue':'orange'),L.owner==='npc'?('продавец · '+L.ownerName):('игрок · '+L.ownerName)));
+    card.appendChild(head);
+    var info=e('div','small muted','Цена за шт: <b style="color:var(--ink)">'+fmt(L.price)+'</b> · '+L.qty+' шт · в наличии');
+    card.appendChild(info);
+    var bt=e('button','btn accent block');
+    bt.textContent='🤝 Предложить встречу · '+fmt(L.price*L.qty);
+    bt.onclick=function(){proposeBuy(L);};
+    card.appendChild(bt);
+    c.appendChild(card);
+  });
+}
+function proposeBuy(L){
+  var a=me();
+  // check duplicate pending
+  var dup=DB.meetings.some(function(m){return m.for===L.owner&&m.kind==='buy'&&m.phone===L.phone&&m.status==='pending'&&m.owner===L.owner;});
+  if(dup){toast('Уже есть активный запрос на этот товар');return;}
+  var m={id:idn(),owner:ME,for:isCreator(L.owner)?'creator':L.owner, dir:isCreator(L.owner)?'in':'in',
+    kind:'buy',phone:L.phone,qty:L.qty,price:L.price,status:'pending',counter:L.owner,created:nowT(),wait:randInt(2)+2};
+  if(L.owner==='npc'){m.counter='npc';m.snp=1;m.wait=randInt(2)+2;m.for=ME;m.dir='out';}
+  DB.meetings.push(m);
+  addLog(ME,'propose_buy','Предложил встречу на '+phone(L.phone).name+' ×'+L.qty);
+  toast('Запрос отправлен продавцу. Ждите ответа во «Встречи»');
+  saveDB();renderLenta();
+}
+function renderLentaMy(c,a){
+  if(!a.listings||a.listings.length===0){
+    c.appendChild(e('div','card','<div class="muted small">Вы пока ничего не выставили на продажу. Откройте «Мой склад», чтобы разместить объявление.</div>'));
+    return;
+  }
+  a.listings.forEach(function(id){
+    var L=DB.listings.find(function(x){return x.id===id;});if(!L)return;
+    var p=phone(L.phone);
+    var card=e('div','card');
+    var st = L.status==='sold'?e('span','tag green','продано'):e('span','tag orange','на продаже');
+    card.appendChild(e('div','row spread',p.emo+' '+p.name+' · '+L.qty+' шт'));
+    var sub=e('div','small muted','Цена: '+fmt(L.price)+' · '+st.outerHTML);
+    card.appendChild(sub);
+    if(L.status==='active'){
+      var rm=e('button','btn danger sm','Снять с продажи');
+      rm.onclick=function(){
+        L.status='removed';
+        a.listings=a.listings.filter(function(x){return x!==id});
+        saveDB();renderLenta();
+      };
+      card.appendChild(rm);
+    }
+    c.appendChild(card);
+  });
+}
+
+/* ============================================================
+   STOCK (склад)
+============================================================ */
+function renderStock(){
+  var a=me();
+  var c=$('stockContent');c.innerHTML='';
+  var head=e('div','row spread');head.appendChild(e('div','','<b>Склад</b>'));head.appendChild(e('div','green',fmt(a.money)));
+  c.appendChild(head);
+  var items=ownedList(a);
+  if(items.length===0){c.appendChild(e('div','card muted small','Склад пуст. Купите телефон в Миравито.'));return;}
+  items.forEach(function(it){
+    var v=priceOf(a,it.p.id);
+    var card=e('div','card');
+    card.appendChild(e('div','row spread',it.p.emo+' '+it.p.name,'× '+it.q+' шт'));
+    card.appendChild(e('div','small muted','Рыночная цена: <b style="color:var(--ink)">'+fmt(v)+'</b> за шт'));
+    var bt=e('button','btn sell block','📦 Выставить на продажу в Миравито');
+    bt.onclick=function(){postListing(it.p.id,1);};
+    card.appendChild(bt);
+    c.appendChild(card);
+  });
+}
+function postListing(pid,qty){
+  var a=me();
+  if(ownedCount(a)<=0){toast('Нет телефонов на складе');return;}
+  var v=priceOf(a,pid);
+  var L={id:idn(),owner:'u'+ME,ownerName:ME,phone:pid,qty:qty||1,price:v,status:'active',created:nowT()};
+  DB.listings.push(L);
+  a.listings=a.listings||[];a.listings.push(L.id);
+  a.owned[pid]=(a.owned[pid]||0)-(qty||1);
+  addLog(ME,'post_listing','Выставил '+phone(pid).name+' ×'+qty+' по '+fmt(v));
+  saveDB();renderStock();toast('Объявление размещено. Покупатель напишет во «Встречи»');
+}
+
+/* ============================================================
+   MEETINGS
+============================================================ */
+var meetTab='in';
+function renderMeetings(){
+  var a=me();
+  var upd=$('meetUpd');
+  var pend=meetPending();
+  if(pend>0){upd.classList.remove('hidden');upd.innerHTML='🔔 У вас <b>'+pend+'</b> новое предложение о встрече от покупателей!';}
+  else upd.classList.add('hidden');
+  var seg=$('meetSeg');
+  seg.querySelectorAll('button').forEach(function(b){
+    var on=b.getAttribute('data-tab')===meetTab;
+    b.classList.toggle('on',on);
+    b.onclick=function(){meetTab=b.getAttribute('data-tab');renderMeetings();};
+  });
+  var c=$('meetContent');c.innerHTML='';
+  var list=DB.meetings.filter(function(m){return m.for===ME;});
+  var shown=list.filter(function(m){return m.dir===meetTab&&m.status!=='cancelled'&&m.status!=='rejected';});
+  if(meetTab==='out')shown=list.filter(function(m){return m.dir==='out'&&m.status!=='cancelled';});
+  if(shown.length===0){c.appendChild(e('div','muted small','Здесь пока пусто. Появятся встречи при покупке и продаже.'));return;}
+  shown.forEach(function(m){c.appendChild(meetingCard(m,a));});
+}
+function meetingCard(m,a){
+  var p=phone(m.phone);
+  var card=e('div','card');
+  var head=e('div','row spread');
+  var who=m.dir==='in'?('Покупатель: '+m.counter):('Продавец: '+(m.counter==='npc'?m.counterLabel||'магазин':m.counter));
+  head.appendChild(e('b',m.dir==='in'?'dir in':'dir out',m.dir==='in'?'входящая':'исходящая'));
+  card.appendChild(head);
+  card.appendChild(e('div','who',p.emo+' '+p.name+' × '+m.qty));
+  card.appendChild(e('div','small','Сумма сделки: <b>'+fmt(m.price*m.qty)+'</b>'+'<span class="muted"> · '+m.qty+' шт · '+fmt(m.price)+'/шт</span>'));
+  var status=m.status;
+  card.appendChild(e('div','small muted','Статус: '+statusLabel(status)));
+  // actions
+  var btns=e('div','row wrap');
+  if(m.dir==='in'&&status==='pending'){
+    var conf=e('button','btn accent sm','✅ Подтвердить встречу');
+    conf.onclick=function(){confirmIn(m);};
+    btnAppend(btns, m,!conf,conf);
+  }else if(m.dir==='out'&&status==='pending'){
+    var can=e('button','btn ghost sm','… продавец отвечает');
+    can.disabled=true;btns.appendChild(can);
+  }else if(status==='confirmed'){
+    if(m.done){btns.appendChild(e('span','tag green','сделка выполнена'));}
+    else{
+      var go=e('button','btn accent sm','📍 Пойти на встречу и завершить');
+      go.onclick=function(){meetTransact(m);};
+      btns.appendChild(go);
+    }
+  }
+  card.appendChild(btns);
+  return card;
+}
+function btnAppend(btns,m,cond,btn){if(!cond)btns.appendChild(btn);}
+function statusLabel(s){return s==='pending'?'ожидает':'confirmed'?s==='confirmed'?'подтверждена':s==='done'?'завершена':s==='cancelled'?'отменена':'отклонена':s;}
+function confirmIn(m){
+  // seller confirms incoming buyer meeting -> deal auto? We confirm meeting, then player meets.
+  m.status='confirmed';m.done=false;
+  addLog(ME,'confirm_meet','Подтвердил встречу: продажа '+phone(m.phone).name);
+  saveDB();renderMeetings();toast('Встреча подтверждена. Завершите сделку');
+}
+function meetTransact(m){
+  var a=me();
+  var p=phone(m.phone);
+  if(m.kind==='sell'){
+    // we sell to buyer
+    var q=m.qty;
+    var L=DB.listings.find(function(x){return x.id===m.listingId;});
+    if(L){ if(L.status!=='active'){toast('Товар уже снят с продажи');return;}
+      L.status='sold';
+      if(a.listings){a.listings=a.listings.filter(function(l){return l!==L.id;});}
+      if((a.owned[p.id]||0)>0)a.owned[p.id]-=q;
+    }
+    a.money+=m.price*q;
+    a.stats.sell+=q;a.stats.gain+=m.price*q;a.stats.deals++;
+    m.status='done';
+    addLog(ME,'sell','Продал '+p.name+' ×'+q+' за '+fmt(m.price*q)+' ('+(m.counter==='npc'?'клиенту '+m.counterLabel:('игроку '+m.counter))+')');
+    toast('Сделка завершена! +'+fmt(m.price*q));
+  }else{
+    // we buy
+    var cost=m.price*m.qty;
+    if(a.money<cost){toast('Недостаточно средств');return;}
+    a.money-=cost;
+    a.owned[p.id]=(a.owned[p.id]||0)+m.qty;
+    a.stats.buy+=m.qty;a.stats.deals++;
+    m.status='done';
+    // reduce qty availability? simple: allow multiple; mark done
+    addLog(ME,'buy','Купил '+p.name+' ×'+m.qty+' за '+fmt(cost));
+    toast('Готово! Телефон на складе.');
+  }
+  saveDB();renderMeetings();
+}
+
+/* ============================================================
+   NPC SIMULATION (tick)
+============================================================ */
+function tick(){
+  if(!ME)return;
+  var a=me();if(!a)return;
+  // NPC responds to our outgoing buy requests
+  DB.meetings.forEach(function(m){
+    if(m.for!==ME)return;
+    if(m.dir==='out'&&m.status==='pending'&&m.counter==='npc'){
+      m.wait=(m.wait||0)-1;
+      if(m.wait<=0){
+        if(chance(0.7)){m.status='confirmed';addLog(ME,'npc_accept','Продавец принял встречу на '+phone(m.phone).name);}
+        else{m.status='rejected';addLog(ME,'npc_reject','Продавец отклонил встречу на '+phone(m.phone).name);}
+        saveDB();
+      }
+    }
+  });
+  // buyer messages for our listings
+  a.listings=a.listings||[];
+  a.listings.slice().forEach(function(pid){
+    var L=DB.listings.find(function(x){return x.id===pid;});
+    if(!L||L.status!=='active')return;
+    L.wait=(L.wait||0)-1;
+    if(L.wait===0||L.wait<0&&(L.wait%2===0)){
+      // generate incoming meeting from a buyer
+      var existing=DB.meetings.some(function(m){return m.for===ME&&m.kind==='sell'&&m.phone===L.phone&&m.status==='pending';});
+      if(!existing){
+        var buyer=npcName(false);
+        var m={id:idn(),for:ME,dir:'in',kind:'sell',phone:L.phone,qty:L.qty,price:L.price,status:'pending',counter:buyer,counterLabel:buyer,created:nowT(),listingId:L.id};
+        DB.meetings.push(m);
+        L.wait=randInt(3)+3; // cooldown before next
+        addLog(ME,'npc_buyer','Клиент '+buyer+' хочет купить '+phone(L.phone).name+' ×'+L.qty);
+        saveDB();
+        renderHome();
+      }
+    }
+  });
+  // update UI if current view
+  if(VIEW==='meet')renderMeetings();
+  else if(VIEW==='lenta')renderLenta();
+  else if(VIEW==='home')renderHome();
+}
+
+/* ============================================================
+   BANK / STATS / SETTINGS / INFO
+============================================================ */
+function renderBank(){
+  var a=me();
+  var c=$('bankContent');c.innerHTML='';
+var card=e('div','card');
+  card.innerHTML='<h3>Кошелёк</h3><div class="row spread"><span>Наличные</span><b class="green">'+fmt(a.money)+'</b></div>'+
+    '<div class="row spread"><span>На банковском счёте</span><b>'+fmt(a.bank||0)+'</b></div>'+
+    '<div class="small muted" style="margin-top:8px">Деньги хранятся здесь. Товар и сделки — в Миравито.</div>';
+  c.appendChild(card);
+}
+function logout(){
+  if(ME)addLog(ME,'logout','Выход из системы');
+  ME=null;clearSess();
+  if(timer){clearInterval(timer);timer=null;}
+  $('screen').classList.add('hidden');
+  $('authView').classList.add('show');
+  renderAuth();
+}
+
+/* ============================================================
+   LOGS
+============================================================ */
+function renderStats(){
+  var a=me();
+  var c=$('statsContent');c.innerHTML='';
+  var card=e('div','card');
+  card.innerHTML='<h3>Статистика</h3>'+
+    '<div class="row spread"><span>Куплено аппаратов</span><b>'+a.stats.buy+'</b></div>'+
+    '<div class="row spread"><span>Продано аппаратов</span><b>'+a.stats.sell+'</b></div>'+
+    '<div class="row spread"><span>Сделок</span><b>'+a.stats.deals+'</b></div>'+
+    '<div class="row spread"><span>Выручка от продаж</span><b class="green">'+fmt(a.stats.gain)+'</b></div>'+
+    '<div class="row spread"><span>На складе</span><b>'+ownedCount(a)+' шт</b></div>';
+  c.appendChild(card);
+}
+function renderSettings(){
+  var c=$('settingsContent');c.innerHTML='';
+  var start=prefer('startMoney',30000);
+  var sp=prefer('speed',1);
+  var card=e('div','card');
+  card.innerHTML='<h3>Настройки игры</h3>'+
+    '<div class="field"><label>Стартовый капитал новых игроков (₽)</label><input id="setStart" type="number" value="'+start+'"></div>'+
+    '<div class="field"><label>Скорость симуляции (×)</label><input id="setSpeed" type="range" min="1" max="4" value="'+sp+'" style="width:100%"><span class="small muted" id="setSpeedV">×'+sp+'</span></div>';
+  var save=e('button','btn accent block','Сохранить');
+  save.onclick=function(){
+    var s=parseInt($('setStart').value,10);if(isNaN(s)||s<5000)s=5000;
+    setSetting('startMoney',s);
+    var spd=parseInt($('setSpeed').value,10);setSetting('speed',spd);
+    if(timer){clearInterval(timer);timer=setInterval(tick,Math.round(3500/spd));}
+    toast('Настройки сохранены');
+  };
+  card.appendChild(save);
+  c.appendChild(card);
+  $('setSpeed').oninput=function(){$('setSpeedV').textContent='×'+this.value;};
+}
+function renderInfo(){
+  var a=me();
+  var c=$('infoContent');c.innerHTML='';
+  var role=a.role==='creator'?e('span','tag gold','создатель'):a.role==='admin'?e('span','tag purple','админ'):e('span','tag blue','игрок');
+  var card=e('div','card');
+  card.appendChild(e('div','','<b>'+esc(a.user)+'</b> '+role.outerHTML));
+  card.appendChild(e('div','small muted','Капитал: '+fmt(a.money)+' · Склад: '+ownedCount(a)+' шт'));
+  card.appendChild(e('div','small muted','Зарегистрирован: '+new Date(a.created).toLocaleDateString('ru-RU')));
+  var out=e('button','btn danger block','Выйти из аккаунта');
+  out.onclick=function(){logout();};
+  card.appendChild(out);
+  c.appendChild(card);
+}
+function renderLog(){
+  var c=$('logContent');c.innerHTML='';
+  var isAdm=isAdmin(ME);
+  var hl=document.createElement('div');
+  hl.innerHTML='<div class="small muted" style="margin-bottom:8px">'+(isAdm?'Все события системы':'Ваши последние действия')+'</div>';
+  c.appendChild(hl);
+  var logs=isAdm?DB.log:DB.log.filter(function(l){return l.u===ME;});
+  logs.slice(0,120).forEach(function(l){
+    var line=e('div','log-line');
+    var d=new Date(l.t);
+    function p(n){return(n<10?'0':'')+n;}
+    line.innerHTML='<span class="t">['+p(d.getHours())+':'+p(d.getMinutes())+']</span> <span class="u">'+esc(l.u)+'</span> — '+esc(l.a)+(l.d?' <span class="t">· '+esc(l.d)+'</span>':'');
+    c.appendChild(line);
+  });
+  if(logs.length===0)c.appendChild(e('div','muted small','Логов пока нет.'));
+}
+
+/* ============================================================
+   ADMIN
+============================================================ */
+function renderAdmin(){
+  var c=$('adminContent');c.innerHTML='';
+  var players=Object.values(DB.accounts);
+  var sum=e('div','admin-sum',
+    '<div class="box"><div class="v">'+players.length+'</div><div class="k">игроков</div></div>'+
+    '<div class="box"><div class="v">'+DB.listings.filter(function(l){return l.status==='active';}).length+'</div><div class="k">объявлений</div></div>'+
+    '<div class="box"><div class="v">'+DB.meetings.filter(function(m){return m.status==='pending'||m.status==='confirmed';}).length+'</div><div class="k">активных встреч</div></div>');
+  c.appendChild(sum);
+  if(isCreator(ME)){
+    var hint=e('div','card','<h3>📌 Создатель</h3><div class="small muted">Вы создатель «MiraSTORE Games». Вам доступно всё: назначение администраторов, выдача денег, управление игроками и просмотр логов.</div>');
+    c.appendChild(hint);
+  }
+  var head=e('div','','<h3 style="font-size:14px;margin-bottom:8px">Игроки</h3>');c.appendChild(head);
+  players.sort(function(x,y){return (y.lastSeen||0)-(x.lastSeen||0);});
+  players.forEach(function(p){
+    var card=e('div','card');
+    var role=p.role==='creator'?e('span','tag gold','создатель'):p.role==='admin'?e('span','tag purple','админ'):e('span','tag blue','игрок');
+    var headrow=e('div','row spread');
+    var l=e('div','');l.appendChild(e('b','',esc(p.user)));l.appendChild(document.createTextNode(' '));l.appendChild(role);
+    headrow.appendChild(l);
+    headrow.appendChild(e('span','small muted',p.active?'онлайн':'офлайн'));
+    card.appendChild(headrow);
+    card.appendChild(e('div','small','Капитал: <b class="green">'+fmt(p.money)+'</b> · Банк: '+fmt(p.bank||0)+' · Склад: '+ownedCount(p)+' шт'));
+    card.appendChild(e('div','small muted','Сделок: '+p.stats.deals+' · Куплено '+p.stats.buy+' / Продано '+p.stats.sell+' · Логин: '+fmtTime(p.lastSeen)));
+    var acts=e('div','row wrap');
+    if(ME!==p.user){
+      var giv=e('button','btn accent sm','💵 Выдать деньги');
+      giv.onclick=function(){adminGrantMoney(p.user);};
+      acts.appendChild(giv);
+      if(isCreator(ME)&&p.role!=='creator'){
+        if(p.role==='admin'){var dem=e('button','btn sm','Снять админа');dem.onclick=function(){setRoleAdmin(p.user,false);};acts.appendChild(dem);}
+        else{var pro=e('button','btn info sm','Сделать админом');pro.onclick=function(){setRoleAdmin(p.user,true);};acts.appendChild(pro);}
+      }
+      if(isAdmin(ME)){
+        var ban=e('button','btn danger sm',p.active?'Заблокировать':'Разблокировать');
+        ban.onclick=function(){toggleBan(p.user);};
+        acts.appendChild(ban);
+      }
+    }
+    if(acts.children.length)card.appendChild(acts);
+    c.appendChild(card);
+  });
+}
+function fmtTime(t){if(!t)return'никогда';return new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function adminGrantMoney(u){
+  var a=acc(u);if(!a)return;
+  modal(e('div','',
+    '<h3>💵 Выдать деньги · '+esc(u)+'</h3>'+
+    '<div class="field"><label>Сумма (₽)</label><input id="admAmt" type="number" value="10000"></div>'+
+    '<div class="row"><button class="btn ghost grow" id="admCancel">Отмена</button><button class="btn accent grow" id="admOk">Выдать</button></div>'));
+  $('admCancel').onclick=function(){closeModal();};
+  $('admOk').onclick=function(){
+    var amt=parseInt($('admAmt').value,10);
+    if(isNaN(amt)||amt<=0){toast('Введите сумму');return;}
+    acc(u).money+=amt;
+    addLog(ME,'grant_money','Выдал '+fmt(amt)+' игроку '+u+' ('+fmt(acc(u).money)+')');
+    addLog(u,'receive_money','Получил '+fmt(amt)+' от админа '+ME);
+    saveDB();closeModal();renderAdmin();
+    toast(fmt(amt)+' выдано игроку '+u);
+  };
+}
+function setRoleAdmin(u,on){
+  if(!isCreator(ME)){toast('Только создатель назначает админов');return;}
+  var a=acc(u);if(!a)return;
+  a.role=on?'admin':'player';
+  addLog(ME,'set_role',(on?'Назначил админом':'Снял с роли админа')+' игрока '+u);
+  saveDB();renderAdmin();toast('Роль обновлена');
+}
+function toggleBan(u){
+  if(!isAdmin(ME)){toast('Нет доступа');return;}
+  var a=acc(u);if(!a)return;
+  if(a.role==='creator'){toast('Нельзя заблокировать создателя');return;}
+  a.active=!a.active;
+  if(!a.active)a.banned=nowT();
+  addLog(ME,'ban',(a.active?'Разблокировал':'Заблокировал')+' игрока '+u);
+  saveDB();renderAdmin();
+}
+function modal(html){$('modalBox').innerHTML='';$('modalBox').appendChild(html);$('modalBg').classList.add('show');}
+function closeModal(){$('modalBg').classList.remove('show');}
+$('modalBg').addEventListener('click',function(e){if(e.target.id==='modalBg')closeModal();});
+
+/* ============================================================
+   BOOT
+============================================================ */
+function boot(){
+  loadDB();
+  $('authView').classList.add('show');
+  $('screen').classList.add('hidden');
+  renderAuth();
+  clock();setInterval(clock,30000);
+  var s=SESS();
+  if(s&&s.u&&DB.accounts[s.u]){
+    enter(s.u);
+    $('authView').classList.remove('show');
+  }
+}
+function clock(){
+  var d=new Date();function p(n){return(n<10?'0':'')+n;}
+  $('stTime').textContent=p(d.getHours())+':'+p(d.getMinutes());
+}
+boot();
+})();
+</script>
+</body>
+</html>
