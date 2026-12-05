@@ -121,7 +121,7 @@
   <div class="auth-title">MiraSTORE Games</div>
   <div class="auth-sub">Бизнес-симулятор «Телефонный перекуп»</div>
   <div id="authBox"></div>
-  <div class="role-hint">Создатель — первая зарегистрированная учётная запись.<br>Домен: <b>mirastore.games</b></div>
+  <div class="role-hint">Создатель — регистрация с секретным кодом создателя.<br>Остальные игроки получают роль «игрок».<br>Домен: <b>mirastore.games</b></div>
   <div class="logo-badge">© MiraSTORE Games</div>
 </div>
 
@@ -205,6 +205,7 @@
 'use strict';
 
 var DOMAIN='mirastore.games';
+var CREATOR_CODE='MIRA2026';
 var STORE_KEY='mirastore_data_v1';
 var SESS_KEY='mirastore_session_v1';
 var SET_KEY='mirastore_settings_'+(function(){return DOMAIN.replace(/[^a-z0-9]/g,'');})();
@@ -282,6 +283,7 @@ function renderAuth(){
    '<div class="field"><label>Логин</label><input id="aU" autocomplete="username"></div>'+
    '<div class="field"><label>Пароль</label><input id="aP" type="password" autocomplete="current-password"></div>'+
    (mode==='reg'?'<div class="field"><label>Повторите пароль</label><input id="aP2" type="password"></div>':'')+
+   (mode==='reg'?'<div class="field"><label>Код создателя (если есть — необязательно)</label><input id="aCode" type="password" placeholder="секретный код"><div class="small muted" style="margin-top:4px">Создатель управляет игрой и назначает админов.</div></div>':'')+
    '<div class="auth-err" id="aErr"></div>'+
    '<button class="btn accent block" id="aGo">'+(mode==='reg'?'Создать аккаунт':'Войти')+'</button>'+
    '<div class="switch-line">'+(mode==='reg'?'Уже есть аккаунт? <a id="aSw">Войти</a>':'Нет аккаунта? <a id="aSw">Регистрация</a>')+'</div>';
@@ -303,12 +305,15 @@ function renderAuth(){
     }
     if(err){$('aErr').textContent=err;return;}
     if(mode==='reg'){
-      var first=Object.keys(DB.accounts).length===0;
-      DB.accounts[u]={user:u,pass:p,role:first?'creator':'player',
-        money:first?100000:prefer('startMoney',30000),
+      var codeIn=($('aCode')?$('aCode').value:'').trim();
+      var isCreatorReg=(codeIn===''?false:codeIn===CREATOR_CODE);
+      if(codeIn!==''&&!isCreatorReg){$('aErr').textContent='Неверный код создателя';return;}
+      var role=isCreatorReg?'creator':'player';
+      DB.accounts[u]={user:u,pass:p,role:role,
+        money:isCreatorReg?100000:prefer('startMoney',30000),
         bank:0,owned:{},market:{},listings:[],stats:{buy:0,sell:0,gain:0,deals:0},
         created:nowT(),lastSeen:nowT(),active:true};
-      addLog(u,'register','Регистрация ('+(first?'создатель':'игрок')+')');
+      addLog(u,'register','Регистрация ('+role+')');
       enter(u);
     }else{
       var a=acc(u);
