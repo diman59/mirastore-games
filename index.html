@@ -29,6 +29,8 @@
   .phone-screen{flex:1;overflow-y:auto;padding:10px 14px 22px;background:linear-gradient(160deg,#0f1a26 0%,#0c1522 100%)}
   .phone-title{text-align:center;font-size:11px;color:var(--muted);letter-spacing:2px;text-transform:uppercase;margin:4px 0 14px}
   .app-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;justify-items:center}
+  .app.dragging{opacity:.35;transform:scale(.95)}
+  .app.drop-target{opacity:.4;outline:2px dashed var(--accent);border-radius:16px}
   .app{display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink);cursor:pointer;text-decoration:none}
   .app .ic{width:56px;height:56px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#04140a;box-shadow:0 6px 14px rgba(0,0,0,.4);position:relative}
   .app .nm{font-size:11px;color:#c6d0db;text-align:center;line-height:1.15}
@@ -41,6 +43,10 @@
   .ic.set{background:linear-gradient(135deg,#9aa5b1,#5c6673)}
   .ic.admin{background:linear-gradient(135deg,#ffb27c,#c0392b)}
   .ic.info{background:linear-gradient(135deg,#7cdc8f,#1f8f3a)}
+  .ic.leaders{background:linear-gradient(135deg,#ffd27c,#e09a1f)}
+  .ic.pass{background:linear-gradient(135deg,#ff9ad5,#c044d8)}
+  .ic.support{background:linear-gradient(135deg,#7cb5ff,#2e6fd8)}
+  .ic.rewards{background:linear-gradient(135deg,#ff9a76,#e0442a)}
   .ic.log{background:linear-gradient(135deg,#c2a5ff,#7b5fd0)}
   .dock{margin-top:22px;display:flex;justify-content:center}
   .dock .app .ic{background:linear-gradient(135deg,#5e6773,#343c48)}
@@ -70,6 +76,14 @@
   .list-item:last-child{border-bottom:none}
   .list-item .name{font-size:14px;font-weight:600}
   .list-item .sub{font-size:12px;color:var(--muted)}
+  .phone-thumb{width:54px;height:54px;border-radius:10px;overflow:hidden;flex:none;background:var(--panel2);display:flex;align-items:center;justify-content:center}
+  .phone-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .bar-card .pat-bar{height:10px;background:var(--panel2);border-radius:6px;overflow:hidden;margin:6px 0}
+  .bar-card .pat-fill{height:100%;border-radius:6px;transition:width .4s}
+  .chat-msg{padding:8px 10px;border-radius:10px;font-size:13px;margin-bottom:6px;max-width:85%}
+  .chat-msg.mine{background:var(--accent);color:#04140a;margin-left:auto}
+  .chat-msg.theirs{background:var(--panel);border:1px solid var(--line);margin-right:auto}
+  .chat-who{font-size:11px;opacity:.7}
   .row{display:flex;gap:8px;align-items:center}
   .row.spread{justify-content:space-between}.grow{flex:1;min-width:0}.wrap{flex-wrap:wrap}
   .seg-control{display:flex;background:var(--panel2);border-radius:10px;padding:3px;gap:3px;margin-bottom:12px}
@@ -143,21 +157,15 @@
           <span class="small muted">Баланс: <b id="lentaBal" style="color:var(--buy)">0</b></span>
         </div>
         <div class="seg-control" id="lentaSeg">
-          <button data-tab="buy">🛒 Купить</button><button data-tab="my">📦 Мои</button>
+          <button data-tab="buy">🛒 Покупка</button><button data-tab="my">📦 Мои</button><button data-tab="chat">💬 Сообщения</button>
         </div>
         <div id="lentaContent"></div>
       </div>
     </div>
 
     <div class="vstack" id="view-meet">
-      <div class="navheader"><button class="back">‹</button><div class="title">Встречи</div></div>
-      <div class="view-wrap">
-        <div id="meetUpd" class="card hidden" style="background:#0d1f33;border-color:#1b3a5c"></div>
-        <div class="seg-control" id="meetSeg">
-          <button data-tab="in">Входящие</button><button data-tab="out">Исходящие</button>
-        </div>
-        <div id="meetContent"></div>
-      </div>
+      <div class="navheader"><button class="back">‹</button><div class="title">Миравито · чат</div></div>
+      <div class="view-wrap" id="meetContent"></div>
     </div>
 
     <div class="vstack" id="view-viewStock">
@@ -166,13 +174,33 @@
     </div>
 
     <div class="vstack" id="view-bank">
-      <div class="navheader"><button class="back">‹</button><div class="title">Кошелёк</div></div>
+      <div class="navheader"><button class="back">‹</button><div class="title">МираБанк <span style="color:var(--sell)">· e-wallet</span></div></div>
       <div class="view-wrap" id="bankContent"></div>
+    </div>
+
+    <div class="vstack" id="view-pass">
+      <div class="navheader"><button class="back">‹</button><div class="title">🎟️ Мира Pass</div></div>
+      <div class="view-wrap" id="passContent"></div>
+    </div>
+
+    <div class="vstack" id="view-support">
+      <div class="navheader"><button class="back">‹</button><div class="title">🎧 Поддержка</div></div>
+      <div class="view-wrap" id="supportContent"></div>
+    </div>
+
+    <div class="vstack" id="view-rewards">
+      <div class="navheader"><button class="back">‹</button><div class="title">🎁 Бонусные подарки</div></div>
+      <div class="view-wrap" id="rewardsContent"></div>
     </div>
 
     <div class="vstack" id="view-stats">
       <div class="navheader"><button class="back">‹</button><div class="title">Статистика</div></div>
       <div class="view-wrap" id="statsContent"></div>
+    </div>
+
+    <div class="vstack" id="view-leaders">
+      <div class="navheader"><button class="back">‹</button><div class="title">🥇 Лидеры игры</div></div>
+      <div class="view-wrap" id="leadersContent"></div>
     </div>
 
     <div class="vstack" id="view-settings">
@@ -220,11 +248,15 @@ var PHONES=[
   {id:'n',name:'Nokia',base:9000,color:'#0aa',vol:0.06,emo:'💥'},
   {id:'v',name:'Vivo',base:25000,color:'#4a9eff',vol:0.04,emo:'📸'}
 ];
+PHONES.forEach(function(p){
+  var svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect x="32" y="8" width="36" height="84" rx="8" fill="'+p.color+'" opacity="0.9"/><rect x="40" y="18" width="20" height="52" rx="3" fill="rgba(0,0,0,0.35)"/><circle cx="50" cy="80" r="4" fill="rgba(0,0,0,0.4)"/><text x="50" y="45" font-size="24" text-anchor="middle" fill="#fff">'+p.emo+'</text></svg>';
+  p.img='data:image/svg+xml;utf8,'+encodeURIComponent(svg);
+});
 var NPCA=['Артём','Макс','Даниил','Тимур','Никита','Егор','Марк','Влад','Рома','Дима'];
 var NPCS=['Сергей','Игорь','Павел','Юрий','Антон','Виктор','Олег','Фёдор'];
 var NPCSUF=['ов','ев','ич','ин','овский','евский','еев'];
 
-var DB={accounts:{},listings:[],meetings:[],log:[],nextId:1};
+var DB={accounts:{},listings:[],meetings:[],log:[],tickets:[],rewards:[],nextId:1};
 var ME=null;
 var VIEW=null;
 var timer=null;
@@ -238,8 +270,28 @@ function clearSess(){try{localStorage.removeItem(SESS_KEY);}catch(e){}}
 function acc(u){return DB.accounts[u];}
 function me(){return acc(ME);}
 function isCreator(u){var a=acc(u);return a&&a.role==='creator';}
-function isAdmin(u){var a=acc(u);return a&&(a.role==='admin'||a.role==='creator');}
+var CREATOR_ROLE='creator';
+var ROLE_LIST=[
+  {id:'moderator', label:'Модератор', tag:'tag.orange'},
+  {id:'tester',    label:'Тестер',    tag:'tag.blue'},
+  {id:'headadmin', label:'Главный админ', tag:'tag.purple'},
+  {id:'support',   label:'Тех поддержка', tag:'tag.orange'},
+  {id:'admin',     label:'Админ',     tag:'tag.purple'}
+];
+// главный админ имеет права админа
+function isHeadAdmin(u){var a=acc(u);return a&&a.role==='headadmin';}
+function isAdmin(u){var a=acc(u);return a&&(a.role==='admin'||a.role==='creator'||a.role==='headadmin');}
+function roleLabel(r){if(r==='creator')return'создатель';var f=ROLE_LIST.find(function(x){return x.id===r;});return f?f.label:r;}
+function roleOf(u){var a=acc(u);return a?a.role:'player';}
+function creatorName(){var c=null;Object.keys(DB.accounts).forEach(function(k){if(DB.accounts[k].role==='creator'&&ME&&k===ME)c=k;if(DB.accounts[k].role==='creator'&&!c)c=k;});return c||'создатель';}
 function addLog(u,act,detail){DB.log.unshift({t:Date.now(),u:u,a:act,d:detail||''});if(DB.log.length>3000)DB.log.length=3000;saveDB();}
+// журнал операций электронного кошелька
+function addTxn(u,type,amount,note){
+  var a=acc(u);if(!a)return;
+  a.txns=a.txns||[];
+  a.txns.unshift({t:Date.now(),type:type,amount:amount,note:note||''});
+  if(a.txns.length>1000)a.txns.length=1000;
+}
 function nowT(){return Date.now();}
 
 /* ---------- helpers ---------- */
@@ -248,6 +300,29 @@ function e(tag,cls,html){var x=document.createElement(tag);if(cls)x.className=cl
 function fmt(n){return Math.round(n).toLocaleString('ru-RU')+' ₽';}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._x);t._x=setTimeout(function(){t.classList.remove('show');},2200);}
+// ------- ЗВУК (Web Audio) -------
+var audioCtx=null;
+function soundOn(){return Number(prefer('sound',1))===1;}
+function ensureAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}return audioCtx;}
+function beep(freq,dur,type,vol){
+  if(!soundOn())return;
+  var ctx=ensureAudio();if(!ctx)return;
+  if(ctx.state==='suspended')ctx.resume();
+  var o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type||'sine';o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||0.12,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+(dur||0.15));
+  o.connect(g);g.connect(ctx.destination);
+  o.start();o.stop(ctx.currentTime+(dur||0.15));
+}
+function sfx(type){
+  if(type==='buy'){beep(880,0.12,'sine',0.12);setTimeout(function(){beep(1175,0.12,'sine',0.12);},90);}
+  else if(type==='sell'){beep(660,0.1,'sine',0.12);setTimeout(function(){beep(880,0.12,'sine',0.12);},80);setTimeout(function(){beep(1320,0.15,'sine',0.12);},160);}
+  else if(type==='msg'){beep(720,0.08,'triangle',0.1);}
+  else if(type==='alert'){beep(600,0.1,'square',0.09);setTimeout(function(){beep(600,0.1,'square',0.09);},150);}
+  else if(type==='reward'){beep(523,0.1,'sine',0.12);setTimeout(function(){beep(659,0.1,'sine',0.12);},100);setTimeout(function(){beep(784,0.18,'sine',0.12);},200);}
+  else beep(440,0.1,'sine',0.1);
+}
 function phone(id){return PHONES.find(function(p){return p.id===id;});}
 function ownedCount(a){var n=0;if(!a.owned)return 0;for(var k in a.owned)n+=a.owned[k];return n;}
 function ownedList(a){var r=[];for(var k in (a.owned||{}))if(a.owned[k]>0)r.push({p:phone(k),q:a.owned[k]});return r;}
@@ -319,7 +394,35 @@ function renderAuth(){
       var a=acc(u);
       if(!a){$('aErr').textContent='Пользователь не найден';return;}
       if(a.pass!==p){$('aErr').textContent='Неверный пароль';return;}
+      if(a.banned){
+        $('aErr').innerHTML='<div style="text-align:left;background:var(--panel2);border:1px solid var(--danger);border-radius:10px;padding:12px;line-height:1.6">'+
+          '<div style="font-weight:700;font-size:15px">⛔ Аккаунт заблокирован</div>'+
+          '<div class="small" style="margin-top:6px">Заблокировал: <b>'+esc(a.banBy||'администратор')+'</b></div>'+
+          '<div class="small">Время: <b>'+fmtTime(a.banAt)+'</b></div>'+
+          '<div class="small">Причина: <b>'+esc(a.banReason||'не указана')+'</b></div>'+
+          '</div>';
+        return;
+      }
       addLog(u,'login','Вход в систему');
+      enter(u);
+      if(acc(u)&&acc(u).resetAt&&acc(u).resetBy){
+        var r=acc(u);
+        modal(e('div','',
+          '<div style="text-align:center">'+
+          '<div style="font-size:40px;margin-bottom:6px">↺</div>'+
+          '<h3 style="margin-bottom:8px">Ваш аккаунт был обнулён</h3>'+
+          '<div class="small" style="text-align:left">Обнулил: <b>'+esc(r.resetBy)+'</b></div>'+
+          '<div class="small" style="text-align:left">Время: <b>'+fmtTime(r.resetAt)+'</b></div>'+
+          '<div class="small" style="text-align:left">Причина: <b>'+esc(r.resetReason||'не указана')+'</b></div>'+
+          '<div class="small muted" style="margin-top:10px;text-align:center">Деньги, склад и статистика сброшены к началу игры.</div>'+
+          '<button class="btn accent block" style="margin-top:14px" id="resetOkGotcha">Понятно</button>'+
+          '</div>'));
+        $('resetOkGotcha').onclick=function(){
+          var r2=acc(u);
+          r2.resetAt=null;r2.resetBy=null;r2.resetReason=null;
+          saveDB();closeModal();
+        };
+      }
       enter(u);
     }
   }
@@ -341,7 +444,7 @@ function showView(v){
   VIEW=v;
   document.querySelectorAll('.vstack').forEach(function(x){x.classList.remove('active');});
   $('view-'+v).classList.add('active');
-  var renderers={home:renderHome,lenta:renderLenta,meet:renderMeetings,viewStock:renderStock,bank:renderBank,stats:renderStats,settings:renderSettings,admin:renderAdmin,logview:renderLog,info:renderInfo};
+  var renderers={home:renderHome,lenta:renderLenta,meet:renderMeetings,viewStock:renderStock,bank:renderBank,stats:renderStats,settings:renderSettings,admin:renderAdmin,logview:renderLog,info:renderInfo,leaders:renderLeaders,pass:renderPass,support:renderSupport,rewards:renderRewards};
   if(renderers[v])renderers[v]();
   $('screenBody').scrollTop=0;
   var vw=$('view-'+v).querySelector('.view-wrap');if(vw)vw.scrollTop=0;
@@ -355,21 +458,43 @@ document.body.addEventListener('click',function(ev){
 
 function homeApps(){
   var apps=[];
-  apps.push({go:'lenta',ic:'mira',nm:'Миравито',gl:'M'});
-  apps.push({go:'meet',ic:'meet',nm:'Встречи',gl:'🤝',badge:meetPending()});
+  apps.push({go:'lenta',ic:'mira',nm:'Миравито',gl:'M',badge:chatPending()});
   apps.push({go:'viewStock',ic:'stock',nm:'Мой склад',gl:'🛒'});
-  apps.push({go:'bank',ic:'bank',nm:'Кошелёк',gl:'💰'});
+  apps.push({go:'bank',ic:'bank',nm:'МираБанк',gl:'💳'});
   apps.push({go:'stats',ic:'stats',nm:'Статистика',gl:'📈'});
+  apps.push({go:'leaders',ic:'leaders',nm:'Лидеры',gl:'🏆'});
+  apps.push({go:'pass',ic:'pass',nm:'Мира Pass',gl:'🎟️'});
+  apps.push({go:'rewards',ic:'rewards',nm:'Подарки',gl:'🎁',badge:rewardsPending()});
+  apps.push({go:'support',ic:'support',nm:'Поддержка',gl:'🎧',badge:supportPending()});
   apps.push({go:'settings',ic:'set',nm:'Настройки',gl:'⚙️'});
   if(isAdmin(ME))apps.push({go:'admin',ic:'admin',nm:'Админка',gl:'🛡️'});
   apps.push({go:'info',ic:'info',nm:'О себе',gl:'👤'});
   return apps;
 }
+function appOrderKey(){return 'mirastore_home_order_'+ME;}
+function getAppOrder(){
+  try{var r=localStorage.getItem(appOrderKey());if(r)return JSON.parse(r);}catch(e){}
+  return null;
+}
+function saveAppOrder(order){
+  try{localStorage.setItem(appOrderKey(),JSON.stringify(order));}catch(e){}
+}
 function renderHome(){
   var a=me();
   var g=$('homeApps');g.innerHTML='';
-  homeApps().forEach(function(app){
+  var apps=homeApps();
+  var saved=getAppOrder();
+  if(Array.isArray(saved)){
+    var byGo={};
+    apps.forEach(function(app){byGo[app.go]=app;});
+    var ordered=[],appear={};
+    saved.forEach(function(go){if(byGo[go]&&!appear[go]){ordered.push(byGo[go]);appear[go]=1;}});
+    apps.forEach(function(app){if(!appear[app.go])ordered.push(app);});
+    apps=ordered;
+  }
+  apps.forEach(function(app){
     var it=e('a','app');it.setAttribute('data-go',app.go);
+    it.setAttribute('draggable','true');
     var ic=e('div','ic '+app.ic);
     if(app.badge>0){ic.appendChild(elBadge(app.badge));}
     ic.appendChild(document.createTextNode(app.gl));
@@ -377,15 +502,69 @@ function renderHome(){
     it.appendChild(ic);it.appendChild(nm);
     g.appendChild(it);
   });
+  setupAppDrag(g);
   var d=$('homeDock');d.innerHTML='';
   var lp=e('a','app');lp.setAttribute('data-go','logview');
   var lc=e('div','ic log');lc.textContent='📜';var ln=e('div','nm','Логи');
   lp.appendChild(lc);lp.appendChild(ln);d.appendChild(lp);
 }
+var dragSrc=null;
+function setupAppDrag(container){
+  container.querySelectorAll('.app').forEach(function(app){
+    app.addEventListener('dragstart',function(e){
+      dragSrc=app;
+      e.dataTransfer.effectAllowed='move';
+      try{e.dataTransfer.setData('text/plain',app.getAttribute('data-go'));}catch(_){}
+      setTimeout(function(){app.classList.add('dragging');},0);
+    });
+    app.addEventListener('dragend',function(e){
+      app.classList.remove('dragging');
+      container.querySelectorAll('.app').forEach(function(x){x.classList.remove('drop-target');});
+      dragSrc=null;
+      persistAppOrder(container);
+    });
+    app.addEventListener('dragover',function(e){
+      e.preventDefault();
+      e.dataTransfer.dropEffect='move';
+      if(dragSrc&&dragSrc!==app){
+        app.classList.add('drop-target');
+      }
+    });
+    app.addEventListener('dragleave',function(){
+      app.classList.remove('drop-target');
+    });
+    app.addEventListener('drop',function(e){
+      e.preventDefault();
+      app.classList.remove('drop-target');
+      var from=dragSrc;
+      if(!from||from===app)return;
+      var items=Array.from(container.children);
+      var fi=items.indexOf(from), ti=items.indexOf(app);
+      if(fi<0||ti<0)return;
+      if(fi<ti){container.insertBefore(from,app.nextSibling);}
+      else{container.insertBefore(from,app);}
+      persistAppOrder(container);
+    });
+  });
+}
+function persistAppOrder(container){
+  var order=[];
+  container.querySelectorAll('.app').forEach(function(x){
+    var go=x.getAttribute('data-go');if(go)order.push(go);
+  });
+  saveAppOrder(order);
+}
 function elBadge(n){var b=e('span','badge',n>99?'99+':n);return b;}
-function meetPending(){
+function chatPending(){
   if(!ME)return 0;
-  return DB.meetings.filter(function(m){return m.for===ME&&m.dir==='in'&&m.status==='pending';}).length;
+  var a=acc(ME);if(!a||!a.chats)return 0;
+  var cnt=0;
+  a.chats.forEach(function(conv){
+    if(conv.closed)return;
+    var last=conv.msgs[conv.msgs.length-1];
+    if(last&&last.from!==ME&&last.from!=='system')cnt++;
+  });
+  return cnt;
 }
 
 /* ============================================================
@@ -404,7 +583,8 @@ function renderLenta(){
   });
   var c=$('lentaContent');c.innerHTML='';
   if(lentaTab==='buy')renderLentaBuy(c,a);
-  else renderLentaMy(c,a);
+  else if(lentaTab==='my')renderLentaMy(c,a);
+  else renderLentaChat(c,a);
 }
 function onSaleListings(){
   // NPC + other players' active listings
@@ -426,68 +606,289 @@ function ensureNpcSupply(){
     DB.listings.push({id:idn(),owner:'npc',ownerName:npcName(true),phone:p.id,qty:randInt(3)+1,price:price,status:'active',created:nowT()});
   });
 }
+function marketTagFor(L){
+  var key=L.owner==='npc'?('u'+L.owner):(L.owner);
+  var aOwner=acc(L.ownerName)||acc(L.owner);
+  var mv=(typeof L.mkt==='number')?L.mkt:(L.basePrice||(aOwner?priceOf(aOwner,L.phone):priceOf(me(),L.phone)));
+  var ratio=L.price/mv;
+  if(ratio>1.05)return{cls:'tag red',txt:'⬆ выше рынка на '+Math.round((ratio-1)*100)+'%'};
+  if(ratio<0.95)return{cls:'tag green',txt:'⬇ ниже рынка на '+Math.round((1-ratio)*100)+'%'};
+  return{cls:'tag blue',txt:'● рыночная цена'};
+}
 function renderLentaBuy(c,a){
   ensureNpcSupply();
   var list=onSaleListings().filter(function(L){return L.owner!==('u'+ME);});
   var marketNote=e('div','card');
-  marketNote.appendChild(e('div','small muted','💰 На продажу по цене рынка. Нажмите «Предложить встречу» — продавец ответит, и сделка пройдёт на встрече, а не мгновенно.'));
+  marketNote.appendChild(e('div','small muted','💰 Напишите продавцу, договоритесь о цене или купите по рыночной цене. Торгуйтесь аккуратно — у клиента есть терпение.'));
   c.appendChild(marketNote);
   if(list.length===0){c.appendChild(e('div','muted small','Пока нет объявлений. Загляните позже.'));return;}
   list.forEach(function(L){
     var p=phone(L.phone);
+    var tag=marketTagFor(L);
     var card=e('div','card');
     var head=e('div','row spread');
     var l=e('div','row');
-    l.appendChild(e('div','',p.emo+' '+p.name));
-    head.appendChild(l);
-    head.appendChild(e('span','tag '+(L.ownerName==='npc'?'blue':'orange'),L.owner==='npc'?('продавец · '+L.ownerName):('игрок · '+L.ownerName)));
-    card.appendChild(head);
-    var info=e('div','small muted','Цена за шт: <b style="color:var(--ink)">'+fmt(L.price)+'</b> · '+L.qty+' шт · в наличии');
-    card.appendChild(info);
-    var bt=e('button','btn accent block');
-    bt.textContent='🤝 Предложить встречу · '+fmt(L.price*L.qty);
-    bt.onclick=function(){proposeBuy(L);};
-    card.appendChild(bt);
+    l.appendChild(e('div','','📱 '+p.name));
+    // фото телефона
+    var img=e('div','phone-thumb','<img src="'+p.img+'" alt="" onerror="this.style.display=\'none\'">');
+    head.appendChild(img);
+    l.appendChild(document.createTextNode(' '));
+    head.appendChild(document.createTextNode(''));
+    // перестроим: фото слева, инфо справа
+    card.innerHTML='';
+    var row=e('div','row');
+    row.appendChild(e('div','phone-thumb','<img src="'+p.img+'" alt="" onerror="this.style.display=\'none\'">'));
+    var infoCol=e('div','grow');
+    var h=e('div','row spread');
+    h.appendChild(e('div','name',p.name));
+    h.appendChild(e('span',tag.cls,tag.txt));
+    infoCol.appendChild(h);
+    infoCol.appendChild(e('div','small muted','Продавец: '+L.ownerName+' · '+L.qty+' шт · '+fmt(L.price)+'/шт'));
+    row.appendChild(infoCol);
+    card.appendChild(row);
+    var btns=e('div','row');
+    var wr=e('button','btn info grow','💬 Написать продавцу');
+    wr.onclick=function(){openChatForListing(L);};
+    btns.appendChild(wr);
+    var buy=e('button','btn accent grow','💰 Купить · '+fmt(L.price)+'/шт');
+    buy.onclick=function(){instantBuy(L);};
+    btns.appendChild(buy);
+    card.appendChild(btns);
     c.appendChild(card);
   });
 }
-function proposeBuy(L){
+function instantBuy(L){
   var a=me();
-  // check duplicate pending
-  var dup=DB.meetings.some(function(m){return m.for===L.owner&&m.kind==='buy'&&m.phone===L.phone&&m.status==='pending'&&m.owner===L.owner;});
-  if(dup){toast('Уже есть активный запрос на этот товар');return;}
-  var m={id:idn(),owner:ME,for:isCreator(L.owner)?'creator':L.owner, dir:isCreator(L.owner)?'in':'in',
-    kind:'buy',phone:L.phone,qty:L.qty,price:L.price,status:'pending',counter:L.owner,created:nowT(),wait:randInt(2)+2};
-  if(L.owner==='npc'){m.counter='npc';m.snp=1;m.wait=randInt(2)+2;m.for=ME;m.dir='out';}
-  DB.meetings.push(m);
-  addLog(ME,'propose_buy','Предложил встречу на '+phone(L.phone).name+' ×'+L.qty);
-  toast('Запрос отправлен продавцу. Ждите ответа во «Встречи»');
+  var cost=L.price;
+  if(a.money<cost){toast('Недостаточно средств');return;}
+  a.money-=cost;
+  L.qty--;
+  if(L.qty<=0){L.status='removed';}
+  a.owned[L.phone]=(a.owned[L.phone]||0)+1;
+  a.stats.buy+=1;a.stats.deals++;
+  addLog(ME,'buy','Купил мгновенно '+phone(L.phone).name+' за '+fmt(cost));
+  addTxn(ME,'out',cost,'Покупка: '+phone(L.phone).name);
   saveDB();renderLenta();
+  sfx('buy');
+  toast('Куплено! '+phone(L.phone).name+' на складе');
 }
+
+/* ==================== ЧАТ / ТОРГ ==================== */
+function openChatForListing(L){
+  // создать или открыть диалог с продавцом по этому объявлению
+  var key='chat_'+ME+'_'+L.id;
+  var conv=DB[ME]&&DB[ME].chats||null;
+  var db=_myChats();
+  var existing=db.find(function(x){return x.listingId===L.id&&x.partner===(L.owner==='npc'?'npc':L.ownerName);});
+  if(!existing){
+    existing={id:idn(),listingId:L.id,partner:(L.owner==='npc'?'npc':L.ownerName),partnerLabel:L.ownerName,phone:L.phone,msgs:[],patience:100,trade:false,closed:false,created:nowT()};
+    db.push(existing);
+    saveDB();
+  }
+  openChatView(existing);
+}
+function _myChats(){
+  if(!ME)return[];
+  var a=acc(ME);
+  a.chats=a.chats||[];
+  return a.chats;
+}
+function openChatView(conv){
+  window._activeConv=conv;
+  // переходим в view-meet (чат)
+  var renderers2={home:renderHome,lenta:renderLenta,meet:renderChatView,viewStock:renderStock,bank:renderBank,stats:renderStats,settings:renderSettings,admin:renderAdmin,logview:renderLog,info:renderInfo,leaders:renderLeaders,pass:renderPass,support:renderSupport,rewards:renderRewards};
+  VIEW='meet';
+  document.querySelectorAll('.vstack').forEach(function(x){x.classList.remove('active');});
+  $('view-meet').classList.add('active');
+  renderChatView(conv);
+}
+function renderChatView(conv){
+  var a=me();
+  var c=$('meetContent');c.innerHTML='';
+  if(!conv)return;
+  var p=phone(conv.phone);
+  // шапка
+  var head=e('div','card');
+  head.innerHTML='<h3>'+p.name+'</h3><div class="small muted">Продавец: '+esc(conv.partnerLabel)+'</div>';
+  c.appendChild(head);
+  // шкала терпения
+  var bar=e('div','card bar-card');
+  var patLabel=patienceLabel(conv.patience);
+  bar.innerHTML='<div class="row spread"><span class="small muted">Терпение клиента</span><b style="color:'+patLabel.color+'">'+patLabel.txt+'</b></div>'+
+    '<div class="pat-bar"><div class="pat-fill" style="width:'+conv.patience+'%;background:'+patLabel.color+'"></div></div>'+
+    '<div class="small muted" style="margin-top:4px">'+patLabel.desc+'</div>';
+  c.appendChild(bar);
+  // сообщения
+  var msgs=e('div','card');
+  msgs.style.background='var(--panel2)';
+  (conv.msgs||[]).forEach(function(msg){
+    var mine=msg.from===ME;
+    var b=e('div','chat-msg'+(mine?' mine':' theirs'));
+    b.innerHTML='<span class="chat-who">'+esc(mine?'Вы':(conv.partnerLabel||conv.partner))+'</span><br><span>'+esc(msg.text)+'</span>';
+    msgs.appendChild(b);
+  });
+  if(!conv.msgs||conv.msgs.length===0)msgs.appendChild(e('div','muted small','Напишите первое сообщение.'));
+  c.appendChild(msgs);
+  if(conv.closed){
+    c.appendChild(e('div','card','<div class="tag green">Сделка завершена</div>'));
+    return;
+  }
+  // заготовленные ответы
+  var presets=e('div','card');
+  presets.innerHTML='<h3>Быстрые ответы</h3><div class="row wrap" id="presetRow"></div>';
+  c.appendChild(presets);
+  var pr=$('presetRow');
+  PRESETS.forEach(function(pre){
+    var b=e('button','btn sm ghost',pre);
+    b.onclick=function(){sendChatMsg(conv,pre);};
+    pr.appendChild(b);
+  });
+  // торг конкретной суммой
+  var curPrice=conv.dealPrice||priceOf(a,conv.phone);
+  var tradeBox=e('div','card');
+  tradeBox.innerHTML='<h3>💰 Торг</h3><div class="row"><div class="grow">'+
+    '<input id="tradeAmt" type="number" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink)" value="'+Math.max(0,Math.round(curPrice-5000))+'"></div>'+
+    '<button class="btn accent" id="tradeSend">Скинуть на сумму</button></div>'+
+    '<div class="small muted" style="margin-top:4px">Текущая цена: '+fmt(curPrice)+' · предложите свою</div>';
+  c.appendChild(tradeBox);
+  $('tradeSend').onclick=function(){
+    var v=parseInt($('tradeAmt').value,10);
+    if(isNaN(v)||v<=0){toast('Введите сумму');return;}
+    conv.dealPrice=v;
+    var p2=phone(conv.phone);
+    sendChatMsg(conv,'Скинете за '+fmt(v)+'?');
+  };
+  // поле ответа
+  var sendRow=e('div','card');
+  sendRow.innerHTML='<div class="field" style="margin:0"><textarea id="chatIn" rows="2" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink)" placeholder="Своё сообщение..."></textarea></div>'+
+    '<div class="row" style="margin-top:8px"><button class="btn accent grow" id="chatSend">Отправить</button>'+
+    '<button class="btn sell" id="chatAccept">'+(conv.direction==='sell'?'✅ Продать':'✅ Купить')+'</button>'+
+    '<button class="btn danger" id="chatCancel">Отмена</button></div>';
+  c.appendChild(sendRow);
+  $('chatSend').onclick=function(){var t=$('chatIn').value.trim();if(t)sendChatMsg(conv,t);};
+  $('chatAccept').onclick=function(){completeChatTrade(conv);};
+  $('chatCancel').onclick=function(){window._activeConv=null;showView('lenta');};
+}
+var PRESETS=[
+  'Здравствуйте, телефон ещё в продаже?',
+  'Сколько отдадите за наличные?',
+  'Можно посмотреть вживую?',
+  'Сделаете скидку?',
+  'Договорились, беру!',
+  'Спасибо, передумал'
+];
+function patienceLabel(v){
+  if(v>70)return{color:'var(--buy)',txt:'😊 спокоен',desc:'Готов торговаться'};
+  if(v>40)return{color:'var(--warn)',txt:'😐 всё меньше терпения',desc:'Перестань слишком сильно торговаться'};
+  if(v>15)return{color:'var(--sell)',txt:'😠 злится',desc:'Почти ушёл — прими предложение'};
+  return{color:'var(--danger)',txt:'🤬 в ярости',desc:'Игнорирует или уходит'};
+}
+function sendChatMsg(conv,text){
+  if(conv.closed){toast('Сделка завершена');return;}
+  conv.msgs=conv.msgs||[];
+  conv.msgs.push({from:ME,text:text,at:nowT()});
+  conv.wait=0;
+  addLog(ME,'chat','Написал в чат («'+text.slice(0,30)+'»)');
+  saveDB();renderChatView(conv);
+  // NPC-партнёр отвечает через небольшой таймер (симуляция переписки)
+  if(conv.partner==='npc'||conv.partnerLabel&&!isCreator(ME)){
+    clearTimeout(conv._t);
+    conv._t=setTimeout(function(){npcReply(conv);},1200);
+  }
+}
+function completeChatTrade(conv){
+  var a=me();
+  var p=phone(conv.phone);
+  var price=conv.dealPrice||priceOf(a,conv.phone);
+  var qty=conv.qty||1;
+  if(conv.direction==='sell'){
+    // мы продаём покупателю
+    var L=DB.listings.find(function(x){return x.id===conv.listingId;});
+    if(L){L.status='sold';if(L.owner==='u'+ME){a.listings=(a.listings||[]).filter(function(x){return x!==L.id;});} }
+    a.money+=price*qty;
+    a.stats.sell+=qty;a.stats.gain+=price*qty;a.stats.deals++;
+    conv.closed=true;conv.msgs.push({from:'system',text:'✅ Продажа завершена: '+p.name+' ×'+qty+' за '+fmt(price*qty)});
+    addLog(ME,'sell','Продал через торг '+p.name+' за '+fmt(price*qty));
+    addTxn(ME,'in',price*qty,'Продажа (торг): '+p.name);
+    saveDB();renderChatView(conv);
+    sfx('sell');
+    toast('+'+fmt(price*qty)+' получено!');
+    return;
+  }
+  // покупка
+  var cost=price*qty;
+  if(a.money<cost){toast('Недостаточно средств');return;}
+  a.money-=cost;
+  a.owned[p.id]=(a.owned[p.id]||0)+qty;
+  a.stats.buy+=qty;a.stats.deals++;
+  conv.closed=true;conv.msgs.push({from:'system',text:'✅ Покупка совершена: '+p.name+' ×'+qty+' за '+fmt(cost)});
+  addLog(ME,'buy','Купил через торг '+p.name+' за '+fmt(cost));
+  addTxn(ME,'out',cost,'Покупка (торг): '+p.name);
+  saveDB();renderChatView(conv);
+  toast('Куплено!');
+  sfx('buy');
+}
+function renderLentaChat(c,a){
+  var chats=_myChats();
+  c.appendChild(e('div','card','<h3>💬 Сообщения</h3><div class="small muted">Ваши переписки с продавцами и покупателями.</div>'));
+  if(chats.length===0){c.appendChild(e('div','card muted small','Переписки появятся, когда вы напишете продавцу в Миравито.'));return;}
+  chats.slice().reverse().forEach(function(conv){
+    var p=phone(conv.phone);
+    var card=e('div','card listing');
+    card.style.cursor='pointer';
+    card.onclick=function(){openChatView(conv);};
+    card.innerHTML='<div class="row"><div class="phone-thumb"><img src="'+p.img+'" onerror="this.style.display=\'none\'"></div><div class="grow"><div class="name">'+p.name+'</div><div class="small muted">'+(conv.partnerLabel||'продавец')+' · '+(conv.closed?'завершено':'<b style="color:var(--buy)">'+patienceEmoji(conv.patience)+'</b>')+'</div></div></div>';
+    c.appendChild(card);
+  });
+}
+function patienceEmoji(v){return v>40?'😊':'😠';}
 function renderLentaMy(c,a){
+  // кнопка выложить товар прямо из Миравито
+  var ownItems=ownedList(a);
+  if(ownItems.length>0){
+    var pb=e('button','btn sell block','📦 Выложить телефон из склада на Миравито');
+    pb.onclick=function(){showPublishPicker(c,a);};
+    c.appendChild(pb);
+  }
   if(!a.listings||a.listings.length===0){
-    c.appendChild(e('div','card','<div class="muted small">Вы пока ничего не выставили на продажу. Откройте «Мой склад», чтобы разместить объявление.</div>'));
+    if(ownItems.length===0)c.appendChild(e('div','card','<div class="muted small">Вы пока ничего не выставили. Сначала купите телефон, затем выложите его здесь.</div>'));
     return;
   }
   a.listings.forEach(function(id){
     var L=DB.listings.find(function(x){return x.id===id;});if(!L)return;
     var p=phone(L.phone);
+    var tag=marketTagFor(L);
     var card=e('div','card');
+    var row=e('div','row');
+    row.appendChild(e('div','phone-thumb','<img src="'+p.img+'" onerror="this.style.display=\'none\'">'));
+    var infoCol=e('div','grow');
+    var h=e('div','row spread');
+    h.appendChild(e('div','name',p.name));
+    h.appendChild(e('span',tag.cls,tag.txt));
+    infoCol.appendChild(h);
     var st = L.status==='sold'?e('span','tag green','продано'):e('span','tag orange','на продаже');
-    card.appendChild(e('div','row spread',p.emo+' '+p.name+' · '+L.qty+' шт'));
-    var sub=e('div','small muted','Цена: '+fmt(L.price)+' · '+st.outerHTML);
-    card.appendChild(sub);
+    infoCol.appendChild(e('div','small muted','Цена: '+fmt(L.price)+' · '+L.qty+' шт · '+st.outerHTML));
+    row.appendChild(infoCol);
+    card.appendChild(row);
     if(L.status==='active'){
-      var rm=e('button','btn danger sm','Снять с продажи');
-      rm.onclick=function(){
-        L.status='removed';
-        a.listings=a.listings.filter(function(x){return x!==id});
-        saveDB();renderLenta();
-      };
-      card.appendChild(rm);
+      var btns=e('div','row');
+      var chatsFor=(a.chats||[]).filter(function(x){return x.listingId===L.id;});
+      var btn=e('button','btn info grow','💬 Клиенты ('+chatsFor.length+')');
+      btn.onclick=function(){renderLentaChatFor(L);};
+      btns.appendChild(btn);
+      var rm=e('button','btn danger sm','Снять');
+      rm.onclick=function(){L.status='removed';a.listings=a.listings.filter(function(x){return x!==id;});saveDB();renderLenta();};
+      btns.appendChild(rm);
+      card.appendChild(btns);
     }
     c.appendChild(card);
   });
+}
+function renderLentaChatFor(L){
+  lentaTab='chat';
+  var seg=$('lentaSeg');seg.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.getAttribute('data-tab')==='chat');});
+  // просто показываем чаты всех, но подсветим нужный — упростим: показываем вкладку чата
+  renderLenta();
 }
 
 /* ============================================================
@@ -511,111 +912,34 @@ function renderStock(){
     c.appendChild(card);
   });
 }
-function postListing(pid,qty){
+function showPublishPicker(c,a){
+  var items=ownedList(a);
+  modal(e('div','',
+    '<h3>📦 Выложить на Миравито</h3><div class="small muted" style="margin-bottom:10px">Выберите телефон со склада. Цену можно изменить (по умолчанию — рыночная).</div>'+items.map(function(it){return '<button class="btn ghost block" data-pick="'+it.p.id+'" style="margin-bottom:6px">📱 '+it.p.name+' ×'+it.q+'</button>';}).join('')+
+    '<div class="row"><button class="btn ghost grow" id="pubCancel">Отмена</button></div>'));
+  items.forEach(function(it){
+    var btn=document.querySelector('[data-pick="'+it.p.id+'"]');
+    if(btn)btn.onclick=function(){var v=priceOf(a,it.p.id);var newPrice=prompt('Цена за шт (рыночная: '+Math.round(v)+'):',Math.round(v));if(newPrice===null)return;var n=parseInt(newPrice,10);if(isNaN(n)||n<=500)n=v;closeModal();postListing(it.p.id,1,n);};
+  });
+  $('pubCancel').onclick=function(){closeModal();};
+}
+function postListing(pid,qty,setPrice){
   var a=me();
   if(ownedCount(a)<=0){toast('Нет телефонов на складе');return;}
-  var v=priceOf(a,pid);
-  var L={id:idn(),owner:'u'+ME,ownerName:ME,phone:pid,qty:qty||1,price:v,status:'active',created:nowT()};
+  var v=setPrice||priceOf(a,pid);
+  var L={id:idn(),owner:'u'+ME,ownerName:ME,phone:pid,qty:qty||1,price:v,status:'active',created:nowT(),wait:randInt(8)+12};
   DB.listings.push(L);
   a.listings=a.listings||[];a.listings.push(L.id);
   a.owned[pid]=(a.owned[pid]||0)-(qty||1);
   addLog(ME,'post_listing','Выставил '+phone(pid).name+' ×'+qty+' по '+fmt(v));
-  saveDB();renderStock();toast('Объявление размещено. Покупатель напишет во «Встречи»');
+  saveDB();renderStock();toast('Объявление размещено. Покупатели пишут вам в чат');
 }
 
 /* ============================================================
    MEETINGS
 ============================================================ */
-var meetTab='in';
-function renderMeetings(){
-  var a=me();
-  var upd=$('meetUpd');
-  var pend=meetPending();
-  if(pend>0){upd.classList.remove('hidden');upd.innerHTML='🔔 У вас <b>'+pend+'</b> новое предложение о встрече от покупателей!';}
-  else upd.classList.add('hidden');
-  var seg=$('meetSeg');
-  seg.querySelectorAll('button').forEach(function(b){
-    var on=b.getAttribute('data-tab')===meetTab;
-    b.classList.toggle('on',on);
-    b.onclick=function(){meetTab=b.getAttribute('data-tab');renderMeetings();};
-  });
-  var c=$('meetContent');c.innerHTML='';
-  var list=DB.meetings.filter(function(m){return m.for===ME;});
-  var shown=list.filter(function(m){return m.dir===meetTab&&m.status!=='cancelled'&&m.status!=='rejected';});
-  if(meetTab==='out')shown=list.filter(function(m){return m.dir==='out'&&m.status!=='cancelled';});
-  if(shown.length===0){c.appendChild(e('div','muted small','Здесь пока пусто. Появятся встречи при покупке и продаже.'));return;}
-  shown.forEach(function(m){c.appendChild(meetingCard(m,a));});
-}
-function meetingCard(m,a){
-  var p=phone(m.phone);
-  var card=e('div','card');
-  var head=e('div','row spread');
-  var who=m.dir==='in'?('Покупатель: '+m.counter):('Продавец: '+(m.counter==='npc'?m.counterLabel||'магазин':m.counter));
-  head.appendChild(e('b',m.dir==='in'?'dir in':'dir out',m.dir==='in'?'входящая':'исходящая'));
-  card.appendChild(head);
-  card.appendChild(e('div','who',p.emo+' '+p.name+' × '+m.qty));
-  card.appendChild(e('div','small','Сумма сделки: <b>'+fmt(m.price*m.qty)+'</b>'+'<span class="muted"> · '+m.qty+' шт · '+fmt(m.price)+'/шт</span>'));
-  var status=m.status;
-  card.appendChild(e('div','small muted','Статус: '+statusLabel(status)));
-  // actions
-  var btns=e('div','row wrap');
-  if(m.dir==='in'&&status==='pending'){
-    var conf=e('button','btn accent sm','✅ Подтвердить встречу');
-    conf.onclick=function(){confirmIn(m);};
-    btnAppend(btns, m,!conf,conf);
-  }else if(m.dir==='out'&&status==='pending'){
-    var can=e('button','btn ghost sm','… продавец отвечает');
-    can.disabled=true;btns.appendChild(can);
-  }else if(status==='confirmed'){
-    if(m.done){btns.appendChild(e('span','tag green','сделка выполнена'));}
-    else{
-      var go=e('button','btn accent sm','📍 Пойти на встречу и завершить');
-      go.onclick=function(){meetTransact(m);};
-      btns.appendChild(go);
-    }
-  }
-  card.appendChild(btns);
-  return card;
-}
-function btnAppend(btns,m,cond,btn){if(!cond)btns.appendChild(btn);}
-function statusLabel(s){return s==='pending'?'ожидает':'confirmed'?s==='confirmed'?'подтверждена':s==='done'?'завершена':s==='cancelled'?'отменена':'отклонена':s;}
-function confirmIn(m){
-  // seller confirms incoming buyer meeting -> deal auto? We confirm meeting, then player meets.
-  m.status='confirmed';m.done=false;
-  addLog(ME,'confirm_meet','Подтвердил встречу: продажа '+phone(m.phone).name);
-  saveDB();renderMeetings();toast('Встреча подтверждена. Завершите сделку');
-}
-function meetTransact(m){
-  var a=me();
-  var p=phone(m.phone);
-  if(m.kind==='sell'){
-    // we sell to buyer
-    var q=m.qty;
-    var L=DB.listings.find(function(x){return x.id===m.listingId;});
-    if(L){ if(L.status!=='active'){toast('Товар уже снят с продажи');return;}
-      L.status='sold';
-      if(a.listings){a.listings=a.listings.filter(function(l){return l!==L.id;});}
-      if((a.owned[p.id]||0)>0)a.owned[p.id]-=q;
-    }
-    a.money+=m.price*q;
-    a.stats.sell+=q;a.stats.gain+=m.price*q;a.stats.deals++;
-    m.status='done';
-    addLog(ME,'sell','Продал '+p.name+' ×'+q+' за '+fmt(m.price*q)+' ('+(m.counter==='npc'?'клиенту '+m.counterLabel:('игроку '+m.counter))+')');
-    toast('Сделка завершена! +'+fmt(m.price*q));
-  }else{
-    // we buy
-    var cost=m.price*m.qty;
-    if(a.money<cost){toast('Недостаточно средств');return;}
-    a.money-=cost;
-    a.owned[p.id]=(a.owned[p.id]||0)+m.qty;
-    a.stats.buy+=m.qty;a.stats.deals++;
-    m.status='done';
-    // reduce qty availability? simple: allow multiple; mark done
-    addLog(ME,'buy','Купил '+p.name+' ×'+m.qty+' за '+fmt(cost));
-    toast('Готово! Телефон на складе.');
-  }
-  saveDB();renderMeetings();
-}
+/* Переписка и торг теперь живут в Миравито (см. renderChatView). */
+function renderMeetings(){showView('lenta');}
 
 /* ============================================================
    NPC SIMULATION (tick)
@@ -623,42 +947,46 @@ function meetTransact(m){
 function tick(){
   if(!ME)return;
   var a=me();if(!a)return;
-  // NPC responds to our outgoing buy requests
-  DB.meetings.forEach(function(m){
-    if(m.for!==ME)return;
-    if(m.dir==='out'&&m.status==='pending'&&m.counter==='npc'){
-      m.wait=(m.wait||0)-1;
-      if(m.wait<=0){
-        if(chance(0.7)){m.status='confirmed';addLog(ME,'npc_accept','Продавец принял встречу на '+phone(m.phone).name);}
-        else{m.status='rejected';addLog(ME,'npc_reject','Продавец отклонил встречу на '+phone(m.phone).name);}
-        saveDB();
-      }
-    }
-  });
-  // buyer messages for our listings
+  // покупатели пишут на наши объявления
   a.listings=a.listings||[];
   a.listings.slice().forEach(function(pid){
     var L=DB.listings.find(function(x){return x.id===pid;});
     if(!L||L.status!=='active')return;
     L.wait=(L.wait||0)-1;
-    if(L.wait===0||L.wait<0&&(L.wait%2===0)){
-      // generate incoming meeting from a buyer
-      var existing=DB.meetings.some(function(m){return m.for===ME&&m.kind==='sell'&&m.phone===L.phone&&m.status==='pending';});
-      if(!existing){
+    if(L.wait<=0){
+      var chat=(a.chats||[]).find(function(x){return x.listingId===L.id&&x.partner!=='npc';});
+      if(!chat){
         var buyer=npcName(false);
-        var m={id:idn(),for:ME,dir:'in',kind:'sell',phone:L.phone,qty:L.qty,price:L.price,status:'pending',counter:buyer,counterLabel:buyer,created:nowT(),listingId:L.id};
-        DB.meetings.push(m);
-        L.wait=randInt(3)+3; // cooldown before next
-        addLog(ME,'npc_buyer','Клиент '+buyer+' хочет купить '+phone(L.phone).name+' ×'+L.qty);
-        saveDB();
-        renderHome();
+        chat={id:idn(),listingId:L.id,partner:buyer,partnerLabel:buyer,phone:L.phone,msgs:[],patience:100,direction:'sell',closed:false,created:nowT()};
+        a.chats=a.chats||[];a.chats.push(chat);
+        chat.msgs.push({from:buyer,text:'Здравствуйте! '+phone(L.phone).name+' ещё в продаже? Возьму за '+fmt(L.price)+'.',at:nowT()});
+        L.wait=randInt(8)+10;
+        addLog(ME,'npc_buyer','Клиент '+buyer+' заинтересован: '+phone(L.phone).name);
+        saveDB();renderHome();
+        sfx('alert');
       }
     }
   });
   // update UI if current view
-  if(VIEW==='meet')renderMeetings();
+  if(VIEW==='meet'&&window._activeConv){renderChatView(window._activeConv);}
   else if(VIEW==='lenta')renderLenta();
   else if(VIEW==='home')renderHome();
+}
+var NPC_REPLY_OK=['Да, три в наличии. Поторгуемся?','Ок, состояние отличное. Для вас скину 1000.','Ладно, но это последняя цена.','Согласен, забирайте.','Хорошо, посмотрите и решайте.'];
+var NPC_REPLY_GREEDY=['Хватит торговаться!','Я уже и так дёшево отдаю.','Не злите меня.','Цена фиксированная.','Вы серьёзно?!'];
+function npcReply(conv){
+  var p=phone(conv.phone);
+  var last=conv.msgs[conv.msgs.length-1];
+  // уменьшаем терпение за каждый торг/сообщение
+  if(last&&last.from===ME){
+    conv.patience=Math.max(0,conv.patience-((last.text||'').match(/скидк|дешевл|торг|сниз/)?18:8));
+  }
+  var rude=conv.patience<40;
+  var pool=rude?NPC_REPLY_GREEDY:NPC_REPLY_OK;
+  conv.msgs.push({from:conv.partnerLabel||'npc',text:pool[randInt(pool.length)],at:nowT()});
+  saveDB();
+  sfx('msg');
+  if(window._activeConv&&window._activeConv.id===conv.id)renderChatView(conv);
 }
 
 /* ============================================================
@@ -667,12 +995,125 @@ function tick(){
 function renderBank(){
   var a=me();
   var c=$('bankContent');c.innerHTML='';
-var card=e('div','card');
-  card.innerHTML='<h3>Кошелёк</h3><div class="row spread"><span>Наличные</span><b class="green">'+fmt(a.money)+'</b></div>'+
-    '<div class="row spread"><span>На банковском счёте</span><b>'+fmt(a.bank||0)+'</b></div>'+
-    '<div class="small muted" style="margin-top:8px">Деньги хранятся здесь. Товар и сделки — в Миравито.</div>';
-  c.appendChild(card);
+  // баланс
+  var bal=e('div','card');
+  bal.innerHTML='<div class="row spread"><span class="muted">Баланс кошелька</span><b class="green" style="font-size:22px">'+fmt(a.money)+'</b></div>'+
+    '<div class="row spread" style="margin-top:6px"><span class="muted">На кредите</span><b>'+fmt(a.credit||0)+'</b></div>'+
+    '<div class="row spread"><span class="muted">Забанковано на счёте</span><b>'+fmt(a.bank||0)+'</b></div>';
+  c.appendChild(bal);
+  // вкладки
+  var seg=e('div','seg-control');
+  var tabs=[['main','💳 Баланс'],['credit','🏦 Кредит'],['transfer','⇄ Перевод'],['txns','🧾 Операции']];
+  tabs.forEach(function(t){
+    var b=e('button','',t[1]);
+    if((!bankTab&&t[0]==='main')||bankTab===t[0])b.classList.add('on');
+    b.onclick=function(){bankTab=(t[0]==='main'?null:t[0]);renderBank();};
+    seg.appendChild(b);
+  });
+  c.appendChild(seg);
+  if(bankTab==='credit'){renderCredit(c,a);}
+  else if(bankTab==='transfer'){renderTransfer(c,a);}
+  else if(bankTab==='txns'){renderTxns(c,a);}
+  else{renderBankMain(c,a);}
 }
+var bankTab=null;
+function renderBankMain(c,a){
+  var info=e('div','card');
+  info.innerHTML='<h3>МираБанк</h3><div class="small muted">Электронный кошелёк. Здесь можно взять кредит, перевести деньги другому игроку по нику и посмотреть все операции и покупки телефонов.</div>';
+  c.appendChild(info);
+  var hint=e('div','card');
+  hint.innerHTML='<div class="row spread"><span>Наличные</span><b>'+fmt(a.money)+'</b></div>'+
+    '<div class="row spread"><span>Кредитная задолженность</span><b style="color:'+(a.credit>0?'var(--danger)':'var(--muted)')+'">'+fmt(a.credit||0)+'</b></div>'+
+    '<div class="small muted" style="margin-top:6px">Перейдите во вкладки «Кредит», «Перевод» или «Операции».</div>';
+  c.appendChild(hint);
+}
+function renderCredit(c,a){
+  var owed=a.credit||0;
+  var card=e('div','card');
+  card.innerHTML='<h3>🏦 Кредит</h3>'+
+    '<div class="row spread"><span>Текущий долг</span><b style="color:'+(owed>0?'var(--danger)':'var(--muted)')+'">'+fmt(owed)+'</b></div>'+
+    '<div class="small muted" style="margin:6px 0 10px">Максимум можно взять: '+fmt(creditMax(a))+'</div>'+
+    '<div class="field"><label>Сумма</label><input id="creditAmt" type="number" value="5000"></div>'+
+    '<div class="row" style="margin-bottom:8px"><button class="btn accent grow" id="creditTake">Взять кредит</button></div>'+
+    '<div class="row"><button class="btn sell grow" id="creditPay" '+ (owed<=0?'disabled':'') +'>Погасить долг</button></div>';
+  c.appendChild(card);
+  $('creditTake').onclick=function(){
+    var v=parseInt($('creditAmt').value,10);
+    if(isNaN(v)||v<=0){toast('Введите сумму');return;}
+    var max=creditMax(a);
+    if(v>max){toast('Кредитный лимит превышен ('+fmt(max)+')');return;}
+    a.money+=v;a.credit=(a.credit||0)+v;
+    addTxn(ME,'credit_in',v,'Взят кредит');
+    addLog(ME,'credit','Взял кредит '+fmt(v));
+    saveDB();renderBank();toast('Кредит выдан: +'+fmt(v));
+  };
+  $('creditPay').onclick=function(){
+    var owed2=a.credit||0;
+    if(owed2<=0){toast('Нет долга');return;}
+    if(a.money<owed2){toast('Недостаточно средств для погашения');return;}
+    a.money-=owed2;a.credit=0;
+    addTxn(ME,'credit_out',owed2,'Погашение кредита');
+    addLog(ME,'credit_pay','Погасил кредит '+fmt(owed2));
+    saveDB();renderBank();toast('Кредит погашен');
+  };
+}
+function creditMax(a){
+  var base=Math.max(20000,Math.round(ownedCount(a)*5000)+Math.round((a.stats?((a.stats.buy)+a.stats.sell):0)*300));
+  var limit=Math.min(200000,base);
+  var used=a.credit||0;
+  return Math.max(0,limit-used);
+}
+function renderTransfer(c,a){
+  var card=e('div','card');
+  card.innerHTML='<h3>⇄ Перевод по нику</h3>'+
+    '<div class="field"><label>Ник получателя</label><input id="trTo" placeholder="введите никнeйм"></div>'+
+    '<div class="field"><label>Сумма</label><input id="trAmt" type="number" value="1000"></div>'+
+    '<button class="btn accent block" id="trSend">Перевести</button>';
+  c.appendChild(card);
+  $('trSend').onclick=function(){
+    var to=($('trTo').value||'').trim();
+    var v=parseInt($('trAmt').value,10);
+    if(!to){toast('Введите ник получателя');return;}
+    if(to===ME){toast('Нельзя переводить самому себе');return;}
+    if(!acc(to)){toast('Игрок «'+to+'» не найден');return;}
+    if(isNaN(v)||v<=0){toast('Введите сумму');return;}
+    if(a.money<v){toast('Недостаточно средств');return;}
+    a.money-=v;
+    acc(to).money+=v;
+    addTxn(ME,'out',v,'Перевод игроку '+to);
+    addTxn(to,'in',v,'Перевод от '+ME);
+    addLog(ME,'transfer','Перевёл '+fmt(v)+' игроку '+to);
+    addLog(to,'receive_transfer','Получил '+fmt(v)+' от '+ME);
+    saveDB();renderBank();
+    toast(fmt(v)+' отправлено игроку '+to);
+  };
+}
+function renderTxns(c,a){
+  var txns=a.txns||[];
+  var h=e('div','card');
+  h.innerHTML='<h3>🧾 Все операции</h3><div class="small muted">Всего записей: '+txns.length+'</div>';
+  c.appendChild(h);
+  if(txns.length===0){
+    c.appendChild(e('div','card muted small','Операций пока нет: покупай и продавай телефоны, бери кредиты и переводи деньги — всё попадёт сюда.'));
+    return;
+  }
+  txns.slice(0,100).forEach(function(t){
+    var item=e('div','list-item');
+    var sign=t.type==='in'?'+':'-';
+    var color=t.type==='in'?'var(--buy)':'var(--danger)';
+    var lab=t.type==='in'?'Зачисление':(t.type==='credit_in'?'Кредит':t.type==='credit_out'?'Погашение':'Списание');
+    if(t.type==='credit_in'){sign='+';color='var(--info)';}
+    if(t.type==='credit_out'){sign='-';color='var(--sell)';}
+    var l=e('div','grow');
+    l.appendChild(e('div','name',lab));
+    l.appendChild(e('div','sub',t.note));
+    l.appendChild(e('div','sub muted',tsTime(t.t)));
+    item.appendChild(l);
+    item.appendChild(e('b','', '<span style="color:'+color+'">'+sign+fmt(Math.abs(t.amount))+'</span>'));
+    c.appendChild(item);
+  });
+}
+function tsTime(t){var d=new Date(t);function p(n){return(n<10?'0':'')+n;}return p(d.getDate())+'.'+p(d.getMonth()+1)+' '+p(d.getHours())+':'+p(d.getMinutes());}
 function logout(){
   if(ME)addLog(ME,'logout','Выход из системы');
   ME=null;clearSess();
@@ -697,19 +1138,494 @@ function renderStats(){
     '<div class="row spread"><span>На складе</span><b>'+ownedCount(a)+' шт</b></div>';
   c.appendChild(card);
 }
+function renderLeaders(){
+  var c=$('leadersContent');c.innerHTML='';
+  // собрать всех игроков и посчитать общий капитал (деньги + склад по рынку + банк)
+  var list=[];
+  Object.keys(DB.accounts).forEach(function(uname){
+    var p=DB.accounts[uname];
+    var mv=0;
+    for(var k in (p.owned||{})){var ph=phone(k);if(ph)mv+=p.owned[k]*priceOf(p,k);}
+    var total=p.money+(p.bank||0)+mv;
+    list.push({u:uname, role:p.role, money:p.money, bank:p.bank||0, stock:mv, total:total});
+  });
+  list.sort(function(a,b){return b.total-a.total;});
+  // топ-10 по общему капиталу
+  var top=list.slice(0,10);
+  var head=e('div','card');
+  head.innerHTML='<h3>🏆 Лидеры игры</h3><div class="small muted">Топ-10 игроков по общему капиталу (деньги + склад + банк)</div>';
+  c.appendChild(head);
+  if(top.length===0){c.appendChild(e('div','card muted small','Пока нет игроков.'));return;}
+  // показываем от последнего (10-е) к первому (1-е)
+  var medal=['🥇','🥈','🥉'];
+  for(var i=top.length-1;i>=0;i--){
+    var row=top[i];
+    var rank=i+1; // 1-based место
+    var placeIcon=medal[rank-1]||(rank+'.');
+    var item=e('div','list-item');
+    var isMe=row.u===ME;
+    var l=e('div','grow');
+    var nameHtml=placeIcon+' <span class="small muted">'+rank+' место</span> '+ (isMe?'<b style="color:var(--accent)">'+esc(row.u)+' (вы)</b>':esc(row.u));
+    l.appendChild(e('div','name',nameHtml));
+    l.appendChild(e('div','sub','Деньги: '+fmt(row.money)+' · Склад: '+fmt(row.stock)+' · Банк: '+fmt(row.bank)));
+    item.appendChild(l);
+    item.appendChild(e('b','green',fmt(row.total)));
+    c.appendChild(item);
+  }
+}
+// ---------- МИРА PASS (боевой пропуск) ----------
+var PASS_QUESTS=[
+  {id:'buy1',   name:'Первая покупка',        desc:'Купить 1 телефон',            target:1, by:'buys'},
+  {id:'buy5',   name:'Оптовик',               desc:'Купить 5 телефонов',          target:5, by:'buys'},
+  {id:'buy10',  name:'Крупный закупщик',      desc:'Купить 10 телефонов',         target:10,by:'buys'},
+  {id:'sell1',  name:'Первая продажа',        desc:'Продать 1 телефон',           target:1, by:'sells'},
+  {id:'sell5',  name:'Реализатор',            desc:'Продать 5 телефонов',         target:5, by:'sells'},
+  {id:'sell15', name:'Мастер продаж',         desc:'Продать 15 телефонов',        target:15,by:'sells'},
+  {id:'deal3',  name:'Три сделки',            desc:'Совершить 3 сделки',          target:3, by:'deals'},
+  {id:'deal10', name:'Десять сделок',         desc:'Совершить 10 сделок',         target:10,by:'deals'},
+  {id:'money50',name:'Старт капитала',        desc:'Довести деньги до 50 000 ₽',  target:50000, by:'money'},
+  {id:'money200',name:'Тонкий кошелёк',       desc:'Довести деньги до 200 000 ₽', target:200000, by:'money'},
+  {id:'stock5', name:'Склад 5',               desc:'Иметь 5 телефонов на складе', target:5, by:'stock'},
+  {id:'stock10',name:'Склад 10',              desc:'Иметь 10 телефонов на складе',target:10, by:'stock'}
+];
+// награды: {questId: [money, ...]}
+var PASS_REWARDS={ buy1:[5000], buy5:[15000], buy10:[35000], sell1:[8000], sell5:[20000], sell15:[50000],
+  deal3:[10000], deal10:[30000], money50:[8000], money200:[40000], stock5:[9000], stock10:[25000] };
+function passProgress(a,by){
+  if(by==='buys')return a.stats.buy;
+  if(by==='sells')return a.stats.sell;
+  if(by==='deals')return a.stats.deals;
+  if(by==='money')return a.money;
+  if(by==='stock')return ownedCount(a);
+  return 0;
+}
+function renderPass(){
+  var a=me();
+  var c=$('passContent');c.innerHTML='';
+  a.passData=a.passData||{};a.passData.claimed=a.passData.claimed||[];
+  var claimed=a.passData.claimed;
+  var head=e('div','card');
+  var earned=0;
+  PASS_QUESTS.forEach(function(q){ if(claimed.indexOf(q.id)>=0 && PASS_REWARDS[q.id]) earned+=PASS_REWARDS[q.id][0]; });
+  head.innerHTML='<h3>🎟️ Мира Pass</h3>'+
+    '<div class="small muted">Выполняй задания и получай награды деньгами!</div>'+
+    '<div class="row spread" style="margin-top:8px"><span>Заданий выполнено</span><b class="green">'+claimed.length+' / '+PASS_QUESTS.length+'</b></div>'+
+    '<div class="row spread"><span>Награды получено</span><b class="green">'+fmt(earned)+'</b></div>';
+  c.appendChild(head);
+  var progressDone=0;
+  PASS_QUESTS.forEach(function(q){
+    var cur=passProgress(a,q.by);
+    var done=cur>=q.target;
+    var isClaimed=claimed.indexOf(q.id)>=0;
+    var card=e('div','card');
+    card.style.borderLeft=(done&&!isClaimed)?'3px solid var(--accent)':'3px solid var(--line)';
+    var headrow=e('div','row spread');
+    headrow.appendChild(e('div','name',q.name));
+    var state=isClaimed?e('span','tag green','✓ получено'):done?e('span','tag orange','готово'):e('span','tag blue','в процессе');
+    headrow.appendChild(state);
+    card.appendChild(headrow);
+    card.appendChild(e('div','small muted',q.desc+' — '+cur+' / '+q.target));
+    var rw=PASS_REWARDS[q.id];
+    var btns=e('div','row wrap');
+    if(rw)btns.appendChild(e('span','tag '+((done&&!isClaimed)?'orange':'blue'),'награда: '+fmt(rw[0])));
+    if(done&&!isClaimed){
+      var claim=e('button','btn accent sm','🎁 Забрать');
+      claim.onclick=function(){claimPass(q.id);};
+      btns.appendChild(claim);
+    }
+    if(btns.children.length)card.appendChild(btns);
+    c.appendChild(card);
+    if(isClaimed)progressDone++;
+  });
+}
+function claimPass(qid){
+  var a=me();
+  if(!PASS_REWARDS[qid])return;
+  var rw=PASS_REWARDS[qid];
+  a.passData=a.passData||{};a.passData.claimed=a.passData.claimed||[];
+  if(a.passData.claimed.indexOf(qid)>=0){toast('Награда уже получена');return;}
+  var q=PASS_QUESTS.find(function(x){return x.id===qid;});
+  if(!q||passProgress(a,q.by)<q.target){toast('Задание ещё не выполнено');return;}
+  a.passData.claimed.push(qid);
+  a.money+=rw[0];
+  addTxn(ME,'in',rw[0],'Награда Мира Pass: '+q.name);
+  addLog(ME,'pass','Получил награду Мира Pass «'+q.name+'» '+fmt(rw[0]));
+  saveDB();renderPass();
+  toast('Награда получена: +'+fmt(rw[0]));
+}
+// ---------- ПОДДЕРЖКА (тикеты) ----------
+function supportPending(){
+  if(!ME)return 0;
+  var cnt=0;
+  DB.tickets.forEach(function(t){
+    if(isCreator(ME)){ // создатель видит новые тикеты и непрочитанные сообщения
+      if(t.to===ME&&t.read===false)cnt++;
+    }else{
+      if(t.by===ME&&t.replies&&t.replies.some(function(r){return r.by!==ME&&r.read===false;}))cnt++;
+    }
+  });
+  return cnt;
+}
+/* ============================================================
+   BONUS REWARDS (Бонусные подарки)
+============================================================ */
+var REWARD_DAILY=10000;
+var TELEGRAM_QUEST={id:'tg-sub',text:'Подпишитесь на наш Telegram-канал @mirastore111 (t.me/mirastore111) и прикрепите скриншот подписки, чтобы получить '+fmt(50000)+'.',reward:50000,active:true};
+function rewardsPending(){
+  if(!ME)return 0;
+  var a=me();
+  // создатель: сколько заявок на проверку
+  if(isCreator(ME)){
+    var n=0;
+    Object.keys(DB.accounts).forEach(function(k){
+      var p=DB.accounts[k];
+      (p.questSubs||[]).forEach(function(s){if(s.status==='pending')n++;});
+    });
+    return n||'';
+  }
+  // игрок: ежедневный доступен или есть ожидающие/выданные заявки
+  if(!a.daily||a.daily!==todayStr())return 1;
+  var p=(a.questSubs||[]).filter(function(s){return s.status==='pending';}).length;
+  return p||'';
+}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
+function myQuestSubs(){var a=me();a.questSubs=a.questSubs||[];return a.questSubs;}
+function renderRewards(){
+  var c=$('rewardsContent');c.innerHTML='';
+  if(!ME)return;
+  var a=me();
+  if(isCreator(ME)){renderRewardsCreator(c);return;}
+  renderRewardsPlayer(c,a);
+}
+function renderRewardsPlayer(c,a){
+  c.appendChild(e('div','card','<h3>🎁 Бонусные подарки</h3><div class="small muted">Каждый день заходи в игру и забирай ежедневный подарок. Выполняй задания создателя — за них начисляются деньги!</div>'));
+  // ежедневный подарок
+  var claimed=(a.daily===todayStr());
+  var dcard=e('div','card');
+  dcard.appendChild(e('div','','<b>📅 Ежедневный подарок</b>'));
+  var dDone=(claimed?'Забери завтра снова — сегодня уже получено':'Получи сегодня '+fmt(REWARD_DAILY)+'!');
+  dcard.appendChild(e('div','small muted',dDone));
+  if(claimed){
+    dcard.appendChild(e('div','green small','✅ Подарок за сегодня получен'));
+  }else{
+    var db=e('button','btn accent block','🎁 Забрать '+fmt(REWARD_DAILY));
+    db.onclick=function(){
+      a.daily=todayStr();
+      a.money=(a.money||0)+REWARD_DAILY;
+      addLog(ME,'daily_reward','Забрал ежедневный подарок '+fmt(REWARD_DAILY));
+      saveDB();renderRewards();sfx('reward');
+      toast('Получено '+fmt(REWARD_DAILY)+'!');
+    };
+    dcard.appendChild(db);
+  }
+  c.appendChild(dcard);
+  // задания создателя
+  var active=DB.rewards.filter(function(t){return t.active!==false;});
+  // плюс встроенное задание телеграм
+  var qlist=active.slice();
+  if(!qlist.some(function(t){return t.id===TELEGRAM_QUEST.id;}))qlist.unshift(TELEGRAM_QUEST);
+  if(qlist.length===0){
+    c.appendChild(e('div','card muted small','Заданий пока нет. Заглядывай позже!'));
+  }else{
+    c.appendChild(e('div','','<h3 style="font-size:14px;margin:12px 0 6px">Задания</h3>'));
+    qlist.forEach(function(t){c.appendChild(questCardPlayer(c,a,t));});
+  }
+  // мои заявки
+  var mine=myQuestSubs().filter(function(s){return s.status!=='closed';});
+  if(mine.length){
+    c.appendChild(e('div','','<h3 style="font-size:14px;margin:12px 0 6px">Мои заявки</h3>'));
+    mine.forEach(function(s){
+      var card=e('div','card');
+      var stt=s.status==='pending'?'<span class="tag orange">на проверке</span>':(s.status==='approved'?'<span class="tag blue">выдано</span>':'<span class="tag purple">отклонено</span>');
+      card.appendChild(e('div','row spread',esc(s.taskText),stt));
+      if(s.img){card.appendChild(e('div','',imgEl(s.img,'Фото заявки',92)));}
+      c.appendChild(card);
+    });
+  }
+}
+function imgEl(src,alt,w){
+  var im=document.createElement('img');
+  im.src=src;im.alt=alt||'';im.style.maxWidth=(w||120)+'px';im.style.borderRadius='8px';im.style.marginTop='6px';im.style.display='block';
+  return im;
+}
+function questCardPlayer(c,a,t){
+  var card=e('div','card');
+  card.appendChild(e('div','','<b>'+esc(t.text)+'</b>'));
+  card.appendChild(e('div','small muted','Награда: <b class="green">'+fmt(t.reward)+'</b>'));
+  var sub=myQuestSubs().find(function(s){return s.taskId===t.id&&s.status!=='closed';});
+  if(sub){
+    if(sub.status==='pending')card.appendChild(e('div','small tag orange','⏳ На проверке у создателя'));
+    else if(sub.status==='approved')card.appendChild(e('div','small green','✅ Задание выполнено, награда выдана'));
+    else card.appendChild(e('div','small red','❌ Отклонено: '+(sub.reason||'попробуй ещё раз')));
+    return card;
+  }
+  var label,act;
+  if(t.id===TELEGRAM_QUEST.id){
+    label='Прикрепить скриншот подписки';
+    act=function(){
+      openRewardFile(function(dataUrl){
+        myQuestSubs().push({taskId:t.id,taskText:t.text,reward:t.reward,status:'pending',img:dataUrl,at:nowT()});
+        addLog(ME,'quest_submit','Отправил заявку на задание «'+t.text+'» на проверку');
+        saveDB();renderRewards();
+        toast('Заявка отправлена на проверку создателю');
+      });
+    };
+  }else{
+    label='Выполнить задание';
+    act=function(){
+      // обычные задания без фото — сразу подтверждаем самостоятельное выполнение, но деньги выдаёт создатель
+      if(confirm('Отметить задание «'+t.text+'» выполненным и отправить на подтверждение создателю?')){
+        myQuestSubs().push({taskId:t.id,taskText:t.text,reward:t.reward,status:'pending',img:null,at:nowT()});
+        addLog(ME,'quest_submit','Отметил выполненным задание «'+t.text+'», ждёт подтверждения');
+        saveDB();renderRewards();
+        toast('Заявка отправлена на подтверждение создателю');
+      }
+    };
+  }
+  var bt=e('button','btn accent block',label);
+  bt.onclick=act;
+  card.appendChild(bt);
+  return card;
+}
+function openRewardFile(cb){
+  var inp=document.createElement('input');
+  inp.type='file';inp.accept='image/*';
+  inp.onchange=function(){
+    var f=inp.files&&inp.files[0];
+    if(!f){toast('Файл не выбран');return;}
+    if(f.size>3*1024*1024){toast('Файл слишком большой (макс 3 МБ)');return;}
+    var r=new FileReader();
+    r.onload=function(){cb(r.result);};
+    r.readAsDataURL(f);
+  };
+  inp.click();
+}
+function renderRewardsCreator(c){
+  c.appendChild(e('div','card','<h3>🎁 Бонусные подарки · Создатель</h3><div class="small muted">Здесь вы добавляете задания для игроков и проверяете их заявки. Игроки получают награду только после вашего подтверждения.</div>'));
+  // добавить задание
+  var add=e('div','card');
+  add.innerHTML='<h3>➕ Добавить задание</h3>'+
+    '<div class="field"><label>Текст задания</label><input id="rTaskText" placeholder="Например: сделай 3 продажи за день"></div>'+
+    '<div class="row"><div class="field grow"><label>Награда (₽)</label><input id="rTaskReward" type="number" value="5000"></div></div>'+
+    '<button class="btn accent block" id="rTaskAdd">Создать задание</button>';
+  c.appendChild(add);
+  $('rTaskAdd').onclick=function(){
+    var tx=($('rTaskText').value||'').trim();
+    var rw=parseInt($('rTaskReward').value,10);
+    if(!tx){toast('Введите текст задания');return;}
+    if(isNaN(rw)||rw<=0){toast('Введите награду');return;}
+    DB.rewards.push({id:'r'+Date.now(),text:tx,reward:rw,active:true,by:ME,at:nowT()});
+    addLog(ME,'quest_add','Добавил задание «'+tx+'» с наградой '+fmt(rw));
+    saveDB();renderRewards();
+    toast('Задание добавлено');
+  };
+  // встроенное задание телеграм показываем как стандартное
+  var tghead=e('div','card');
+  tghead.innerHTML='<h3>📣 Встроенное задание: подписка на Telegram</h3><div class="small muted">'+esc(TELEGRAM_QUEST.text)+'</div>';
+  c.appendChild(tghead);
+  // активные задания
+  var active=DB.rewards.filter(function(t){return t.active!==false;});
+  if(active.length){
+    c.appendChild(e('div','','<h3 style="font-size:14px;margin:12px 0 6px">Активные задания</h3>'));
+    active.forEach(function(t){
+      var card=e('div','card');
+      card.appendChild(e('div','row spread','<b>'+esc(t.text)+'</b>','<span class="green">'+fmt(t.reward)+'</span>'));
+      var rm=e('button','btn danger sm','🗑️ Удалить');
+      rm.onclick=function(){
+        t.active=false;
+        addLog(ME,'quest_remove','Удалил задание «'+t.text+'»');
+        saveDB();renderRewards();
+        toast('Задание удалено');
+      };
+      card.appendChild(rm);
+      c.appendChild(card);
+    });
+  }
+  // заявки на проверку
+  var pending=[];
+  Object.keys(DB.accounts).forEach(function(k){
+    var p=DB.accounts[k];
+    (p.questSubs||[]).forEach(function(s){
+      if(s.status==='pending')pending.push({u:k,s:s});
+    });
+  });
+  var headlbl=e('div','','<h3 style="font-size:14px;margin:14px 0 6px">Заявки на проверку ('+pending.length+')</h3>');
+  c.appendChild(headlbl);
+  if(pending.length===0){
+    c.appendChild(e('div','card muted small','Нет заявок на проверку.'));
+  }else{
+    pending.forEach(function(item){
+      var card=e('div','card');
+      card.appendChild(e('div','','<b>'+esc(item.u)+'</b> задание: '+esc(item.s.taskText)));
+      card.appendChild(e('div','small muted','Награда: <b class="green">'+fmt(item.s.reward)+'</b> · '+tsTime(item.s.at)));
+      if(item.s.img){card.appendChild(imgEl(item.s.img,'Фото заявки',140));}
+      var row=e('div','row');
+      var ok=e('button','btn accent sm','✅ Подтвердить и выдать '+fmt(item.s.reward));
+      ok.onclick=function(){
+        var p=acc(item.u);if(!p){toast('Игрок не найден');return;}
+        item.s.status='approved';
+        p.money=(p.money||0)+item.s.reward;
+        addLog(ME,'quest_approve','Подтвердил задание «'+item.s.taskText+'» игрока '+item.u+' (выдано '+fmt(item.s.reward)+')');
+        addLog(item.u,'quest_reward','Получил награду '+fmt(item.s.reward)+' за задание «'+item.s.taskText+'» (подтвердил '+ME+')');
+        saveDB();renderRewards();
+        toast(fmt(item.s.reward)+' выдано игроку '+item.u);
+      };
+      row.appendChild(ok);
+      var no=e('button','btn danger sm','❌ Отклонить');
+      no.onclick=function(){
+        var resp=prompt('Причина отклонения (необязательно):','');
+        if(resp===null)return;
+        item.s.status='rejected';
+        item.s.reason=resp||'';
+        addLog(ME,'quest_reject','Отклонил задание «'+item.s.taskText+'» игрока '+item.u);
+        saveDB();renderRewards();
+        toast('Заявка отклонена');
+      };
+      row.appendChild(no);
+      card.appendChild(row);
+      c.appendChild(card);
+    });
+  }
+}
+
+function renderSupport(){
+  var c=$('supportContent');c.innerHTML='';
+  if(!ME)return;
+  // тикеты текущего пользователя (создатель видит все)
+  var myTickets=[];
+  if(isCreator(ME)){
+    myTickets=DB.tickets.filter(function(t){return t.by!==ME||t.to===ME;});
+  }else{
+    myTickets=DB.tickets.filter(function(t){return t.by===ME;});
+  }
+  deleteSupportSeen();
+  var head=e('div','card');
+  head.innerHTML='<h3>🎧 Поддержка</h3><div class="small muted">Задай вопрос или сообщи о баге — ответ пришлёт создатель игры.</div>';
+  c.appendChild(head);
+  // новое обращение
+  var form=e('div','card');
+  form.innerHTML='<h3>✉️ Новое обращение</h3>'+
+    '<div class="field"><label>Тема</label><input id="supSubj" placeholder="Например: баг с переводом"></div>'+
+    '<div class="field"><label>Сообщение</label><textarea id="supMsg" rows="3" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink)"></textarea></div>'+
+    '<button class="btn accent block" id="supSend">Отправить</button>';
+  c.appendChild(form);
+  $('supSend').onclick=function(){
+    var subj=($('supSubj').value||'').trim();
+    var msg=($('supMsg').value||'').trim();
+    if(!subj||!msg){toast('Заполните тему и сообщение');return;}
+    var cr=creatorName();
+    DB.tickets.unshift({id:'t'+Date.now(), by:ME, to:cr, subj:subj, q:msg, status:'open', read:false, replies:[], created:nowT()});
+    // автоответ бота — обращение на рассмотрении
+    var t2=DB.tickets[0];
+    t2.replies.push({by:'bot', msg:'Ваше обращение принято и находится на рассмотрении у создателя. Ответ появится здесь.', read:false, at:nowT()});
+    addLog(ME,'support','Отправил обращение «'+subj+'» создателю');
+    saveDB();renderSupport();
+    toast('Обращение отправлено');
+  };
+  // список обращений
+  if(myTickets.length===0){
+    c.appendChild(e('div','card muted small','У вас пока нет обращений.'));
+  }else{
+    var listHead=e('div','','<h3 style="font-size:14px;margin:10px 0 6px">Мои обращения</h3>');
+    c.appendChild(listHead);
+    myTickets.forEach(function(t){c.appendChild(ticketCard(t));});
+  }
+}
+function deleteSupportSeen(){
+  // пометить прочитанными сообщения для текущего пользователя
+  var changed=false;
+  DB.tickets.forEach(function(t){
+    if(isCreator(ME)&&t.to===ME&&t.read===false){t.read=true;changed=true;}
+    if(!isCreator(ME)&&t.by===ME){
+      (t.replies||[]).forEach(function(r){ if(r.by!==ME&&r.read===false){r.read=true;changed=true;} });
+    }
+  });
+  if(changed)saveDB();
+}
+function ticketCard(t){
+  var card=e('div','card');
+  var status=t.status==='closed'?e('span','tag blue','закрыто'):e('span','tag orange','открыто');
+  var headrow=e('div','row spread');
+  headrow.appendChild(e('div','name',esc(t.subj)));
+  headrow.appendChild(status);
+  card.appendChild(headrow);
+  card.appendChild(e('div','small muted','От: '+esc(t.by)+' · '+tsTime(t.created)));
+  card.appendChild(e('div','small','Ваш запрос: <span class="muted">'+esc(t.q)+'</span>'));
+  // ответы
+  (t.replies||[]).forEach(function(r){
+    var whoLabel;
+    if(r.by==='bot')whoLabel='<b style="color:var(--warn)">🤖 Бот:</b>';
+    else if(r.by===ME)whoLabel='<b style="color:var(--accent)">Вы:</b>';
+    else whoLabel='<b style="color:var(--info)">Создатель:</b>';
+    var b=e('div','',whoLabel+' <span class="small">'+esc(r.msg)+'</span>');
+    b.style.margin='4px 0';b.style.padding='6px 8px';b.style.background='var(--panel2)';b.style.borderRadius='8px';b.style.fontSize='13px';
+    card.appendChild(b);
+  });
+  if(t.status!=='closed'){
+    // поле ответа: игрок отвечает, создатель отвечает
+    var box=e('div','');
+    box.innerHTML='<div class="field" style="margin:8px 0 6px"><textarea rows="2" class="supReply" data-ticket="'+t.id+'" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink);font-size:13px" placeholder="Написать ответ..."></textarea></div>';
+    var row=e('div','row');
+    var btn=e('button','btn sm '+(isCreator(ME)?'info':'accent'),isCreator(ME)?'Ответить':'Отправить');
+    btn.onclick=function(){replyTicket(t.id);};
+    row.appendChild(btn);
+    var close=e('button','btn sm danger','Закрыть');
+    close.onclick=function(){closeTicket(t.id);};
+    row.appendChild(close);
+    box.appendChild(row);
+    card.appendChild(box);
+  }
+  return card;
+}
+function replyTicket(tid){
+  var a=me();if(!a)return;
+  var t=DB.tickets.find(function(x){return x.id===tid;});if(!t)return;
+  var ta=document.querySelector('.supReply[data-ticket="'+tid+'"]');
+  var msg=(ta?ta.value:'').trim();
+  if(!msg){toast('Введите ответ');return;}
+  if(!isCreator(ME)&&t.status==='closed'){toast('Обращение закрыто');return;}
+  t.replies=t.replies||[];
+  t.replies.push({by:ME,msg:msg,read:false,at:nowT()});
+  if(isCreator(ME)){t.read=false;} // пометить, что есть ответ игроку
+  addLog(ME,'support_reply','Ответил в обращении «'+t.subj+'»');
+  saveDB();renderSupport();
+  toast('Ответ отправлен');
+}
+function closeTicket(tid){
+  var t=DB.tickets.find(function(x){return x.id===tid;});if(!t)return;
+  if(!isCreator(ME)){toast('Закрыть может только создатель');return;}
+  t.status='closed';
+  addLog(ME,'support_close','Закрыл обращение «'+t.subj+'»');
+  saveDB();renderSupport();
+  toast('Обращение закрыто');
+}
 function renderSettings(){
   var c=$('settingsContent');c.innerHTML='';
-  var start=prefer('startMoney',30000);
   var sp=prefer('speed',1);
+  var sndSel=prefer('sound',1);
   var card=e('div','card');
-  card.innerHTML='<h3>Настройки игры</h3>'+
-    '<div class="field"><label>Стартовый капитал новых игроков (₽)</label><input id="setStart" type="number" value="'+start+'"></div>'+
-    '<div class="field"><label>Скорость симуляции (×)</label><input id="setSpeed" type="range" min="1" max="4" value="'+sp+'" style="width:100%"><span class="small muted" id="setSpeedV">×'+sp+'</span></div>';
+  var html='<h3>Настройки игры</h3>';
+  // стартовый капитал меняет только создатель
+  if(isCreator(ME)){
+    var start=prefer('startMoney',30000);
+    html+='<div class="field"><label>Стартовый капитал новых игроков (₽)</label><input id="setStart" type="number" value="'+start+'"></div>';
+  }
+  var sndOn=(Number(sndSel)===1);
+  html+='<div class="field"><label>Скорость симуляции (×)</label><input id="setSpeed" type="range" min="1" max="4" value="'+sp+'" style="width:100%"><span class="small muted" id="setSpeedV">×'+sp+'</span></div>';
+  html+='<div class="field"><label>Звук в игре</label>'+
+    '<select id="setSound" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink)">'+
+    '<option value="1"'+(sndOn?' selected':'')+'>🔊 Включён</option>'+
+    '<option value="0"'+(sndOn?'':' selected')+'>🔇 Выключен</option>'+
+    '</select></div>';
+  card.innerHTML=html;
   var save=e('button','btn accent block','Сохранить');
   save.onclick=function(){
-    var s=parseInt($('setStart').value,10);if(isNaN(s)||s<5000)s=5000;
-    setSetting('startMoney',s);
+    if(isCreator(ME)&&$('setStart')){
+      var s=parseInt($('setStart').value,10);if(isNaN(s)||s<5000)s=5000;
+      setSetting('startMoney',s);
+    }
     var spd=parseInt($('setSpeed').value,10);setSetting('speed',spd);
+    setSetting('sound', $('setSound').value==='1'?1:0);
     if(timer){clearInterval(timer);timer=setInterval(tick,Math.round(3500/spd));}
     toast('Настройки сохранены');
   };
@@ -720,7 +1636,7 @@ function renderSettings(){
 function renderInfo(){
   var a=me();
   var c=$('infoContent');c.innerHTML='';
-  var role=a.role==='creator'?e('span','tag gold','создатель'):a.role==='admin'?e('span','tag purple','админ'):e('span','tag blue','игрок');
+  var role=roleTagEl(a.role);
   var card=e('div','card');
   card.appendChild(e('div','','<b>'+esc(a.user)+'</b> '+role.outerHTML));
   card.appendChild(e('div','small muted','Капитал: '+fmt(a.money)+' · Склад: '+ownedCount(a)+' шт'));
@@ -756,7 +1672,7 @@ function renderAdmin(){
   var sum=e('div','admin-sum',
     '<div class="box"><div class="v">'+players.length+'</div><div class="k">игроков</div></div>'+
     '<div class="box"><div class="v">'+DB.listings.filter(function(l){return l.status==='active';}).length+'</div><div class="k">объявлений</div></div>'+
-    '<div class="box"><div class="v">'+DB.meetings.filter(function(m){return m.status==='pending'||m.status==='confirmed';}).length+'</div><div class="k">активных встреч</div></div>');
+    '<div class="box"><div class="v">'+Object.values(DB.accounts).reduce(function(n,p){return n+(p.chats?p.chats.length:0);},0)+'</div><div class="k">чатов</div></div>');
   c.appendChild(sum);
   if(isCreator(ME)){
     var hint=e('div','card','<h3>📌 Создатель</h3><div class="small muted">Вы создатель «MiraSTORE Games». Вам доступно всё: назначение администраторов, выдача денег, управление игроками и просмотр логов.</div>');
@@ -766,27 +1682,39 @@ function renderAdmin(){
   players.sort(function(x,y){return (y.lastSeen||0)-(x.lastSeen||0);});
   players.forEach(function(p){
     var card=e('div','card');
-    var role=p.role==='creator'?e('span','tag gold','создатель'):p.role==='admin'?e('span','tag purple','админ'):e('span','tag blue','игрок');
+    var roleEl=roleTagEl(p.role);
     var headrow=e('div','row spread');
-    var l=e('div','');l.appendChild(e('b','',esc(p.user)));l.appendChild(document.createTextNode(' '));l.appendChild(role);
+    var l=e('div','');l.appendChild(e('b','',esc(p.user)));l.appendChild(document.createTextNode(' '));l.appendChild(roleEl);
     headrow.appendChild(l);
     headrow.appendChild(e('span','small muted',p.active?'онлайн':'офлайн'));
     card.appendChild(headrow);
     card.appendChild(e('div','small','Капитал: <b class="green">'+fmt(p.money)+'</b> · Банк: '+fmt(p.bank||0)+' · Склад: '+ownedCount(p)+' шт'));
     card.appendChild(e('div','small muted','Сделок: '+p.stats.deals+' · Куплено '+p.stats.buy+' / Продано '+p.stats.sell+' · Логин: '+fmtTime(p.lastSeen)));
+    if(p.banned){
+      card.appendChild(e('div','small red','⛔ Заблокирован'+(p.banBy?(' кем: '+p.banBy):'')+' · '+fmtTime(p.banAt)+(p.banReason?(' · причина: '+p.banReason):'')));
+    }
     var acts=e('div','row wrap');
-    if(ME!==p.user){
+    if(isAdmin(ME)){
       var giv=e('button','btn accent sm','💵 Выдать деньги');
       giv.onclick=function(){adminGrantMoney(p.user);};
       acts.appendChild(giv);
-      if(isCreator(ME)&&p.role!=='creator'){
-        if(p.role==='admin'){var dem=e('button','btn sm','Снять админа');dem.onclick=function(){setRoleAdmin(p.user,false);};acts.appendChild(dem);}
-        else{var pro=e('button','btn info sm','Сделать админом');pro.onclick=function(){setRoleAdmin(p.user,true);};acts.appendChild(pro);}
+    }
+    if(ME!==p.user){
+      if(isCreator(ME)&&p.role!==CREATOR_ROLE){
+        var ch=e('button','btn info sm','🎖️ Роль: '+roleLabel(p.role));
+        ch.onclick=function(){roleModal(p.user);};
+        acts.appendChild(ch);
       }
-      if(isAdmin(ME)){
+      if(isCreator(ME)){
         var ban=e('button','btn danger sm',p.active?'Заблокировать':'Разблокировать');
-        ban.onclick=function(){toggleBan(p.user);};
+        ban.onclick=function(){if(p.active)banModal(p.user);else toggleBan(p.user);};
         acts.appendChild(ban);
+        var reset=e('button','btn warn sm','↺ Обнулить');
+        reset.onclick=function(){resetAccountModal(p.user);};
+        acts.appendChild(reset);
+        var del=e('button','btn danger sm','🗑️ Удалить');
+        del.onclick=function(){deleteAccountModal(p.user);};
+        acts.appendChild(del);
       }
     }
     if(acts.children.length)card.appendChild(acts);
@@ -794,6 +1722,101 @@ function renderAdmin(){
   });
 }
 function fmtTime(t){if(!t)return'никогда';return new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});}
+function roleTagEl(r){
+  if(r==='creator')return e('span','tag gold','создатель');
+  if(r==='player')return e('span','tag blue','игрок');
+  var f=ROLE_LIST.find(function(x){return x.id===r;});
+  if(!f)return e('span','tag blue',esc(r));
+  var tage=f.tag;
+  var cls=tage==='tag.orange'?'tag orange':tage==='tag.blue'?'tag blue':'tag purple';
+  return e('span',cls,esc(f.label));
+}
+function roleModal(u){
+  var a=acc(u);if(!a)return;
+  var opts='<option value="player">🎮 Игрок</option>';
+  ROLE_LIST.forEach(function(r){
+    opts+='<option value="'+r.id+'" '+(a.role===r.id?'selected':'')+'>'+esc(r.label)+'</option>';
+  });
+  modal(e('div','',
+    '<h3>🎖️ Установить роль · '+esc(u)+'</h3>'+
+    '<div class="field"><label>Роль (префикс):</label><select id="roleSel" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink)">'+opts+'</select></div>'+
+    '<div class="row"><button class="btn ghost grow" id="roleCancel">Отмена</button><button class="btn accent grow" id="roleOk">Сохранить</button></div>'));
+  $('roleCancel').onclick=function(){closeModal();};
+  $('roleOk').onclick=function(){
+    var r=$('roleSel').value;
+    a.role=r;
+    addLog(ME,'set_role','Установил роль «'+roleLabel(r)+'» игроку '+u);
+    saveDB();closeModal();renderAdmin();
+    toast('Роль обновлена');
+  };
+}
+function deleteAccountModal(u){
+  var a=acc(u);if(!a)return;
+  if(u===ME){toast('Нельзя удалить собственный аккаунт');return;}
+  modal(e('div','',
+    '<h3>🗑️ Удалить аккаунт · '+esc(u)+'</h3>'+
+    '<div class="small muted" style="margin-bottom:12px">Это действие безвозвратно удалит игрока <b>'+esc(u)+'</b> и все его данные. Продолжить?</div>'+
+    '<div class="row"><button class="btn ghost grow" id="delCancel">Отмена</button><button class="btn danger grow" id="delOk">Удалить</button></div>'));
+  $('delCancel').onclick=function(){closeModal();};
+  $('delOk').onclick=function(){
+    closeModal();deleteAccount(u);
+  };
+}
+function deleteAccount(u){
+  if(u===ME){toast('Нельзя удалить собственный аккаунт');return;}
+  if(!isCreator(ME)){toast('Только создатель может удалять аккаунты');return;}
+  if(!DB.accounts[u])return;
+  // удалить встречи и объявления игрока
+  DB.listings=DB.listings.filter(function(l){return l.owner!==('u'+u)&&l.ownerName!==u;});
+  DB.meetings=DB.meetings.filter(function(m){return m.owner!==u&&m.for!==u;});
+  delete DB.accounts[u];
+  addLog(ME,'delete','Удалил аккаунт игрока '+u);
+  // если удалённый был текущим пользователем - выйти
+  if(u===ME){ME=null;clearSess();window.location.reload();return;}
+  saveDB();renderAdmin();
+  toast('Аккаунт '+u+' удалён');
+}
+function resetAccountModal(u){
+  var a=acc(u);if(!a)return;
+  if(u===ME){toast('Нельзя обнулить собственный аккаунт');return;}
+  modal(e('div','',
+    '<h3>↺ Обнулить аккаунт · '+esc(u)+'</h3>'+
+    '<div class="small muted" style="margin-bottom:12px">Аккаунт игрока <b>'+esc(u)+'</b> будет стёрт: деньги, склад и статистика вернутся к началу игры (как после регистрации). Логин и пароль сохранятся.</div>'+
+    '<div class="field"><label>Причина обнуления</label><textarea id="resetReason" rows="3" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink)"></textarea></div>'+
+    '<div class="row"><button class="btn ghost grow" id="resetCancel">Отмена</button><button class="btn warn grow" id="resetOk">Обнулить</button></div>'));
+  $('resetCancel').onclick=function(){closeModal();};
+  $('resetOk').onclick=function(){
+    var r=($('resetReason').value||'').trim();
+    if(!r){$('resetReason').style.borderColor='var(--danger)';toast('Введите причину');return;}
+    closeModal();
+    resetAccount(u,r);
+  };
+}
+function resetAccount(u,reason){
+  if(u===ME){toast('Нельзя обнулить собственный аккаунт');return;}
+  if(!isCreator(ME)){toast('Только создатель может обнулять аккаунты');return;}
+  var a=DB.accounts[u];if(!a)return;
+  // стереть все игровые данные игрока (склад/объявления/встречи)
+  DB.listings=DB.listings.filter(function(l){return l.owner!==('u'+u)&&l.ownerName!==u;});
+  DB.meetings=DB.meetings.filter(function(m){return m.owner!==u&&m.for!==u;});
+  // сохранить роль, логин, пароль; сбросить всё остальное к старту игры
+  var wasRole=a.role;
+  var roleStartMoney=(wasRole==='creator')?100000:prefer('startMoney',30000);
+  a.money=roleStartMoney;
+  a.bank=0;
+  a.owned={};
+  a.market={};
+  a.listings=[];
+  a.stats={buy:0,sell:0,gain:0,deals:0};
+  a.active=true;
+  a.banned=null;a.banBy=null;a.banReason=null;a.banAt=null;
+  a.resetBy=ME;
+  a.resetReason=reason||'Не указана';
+  a.resetAt=nowT();
+  addLog(ME,'reset','Обнулил аккаунт игрока '+u+' (причина: '+reason+')');
+  saveDB();renderAdmin();
+  toast('Аккаунт '+u+' обнулён');
+}
 function adminGrantMoney(u){
   var a=acc(u);if(!a)return;
   modal(e('div','',
@@ -818,14 +1841,38 @@ function setRoleAdmin(u,on){
   addLog(ME,'set_role',(on?'Назначил админом':'Снял с роли админа')+' игрока '+u);
   saveDB();renderAdmin();toast('Роль обновлена');
 }
-function toggleBan(u){
-  if(!isAdmin(ME)){toast('Нет доступа');return;}
+function toggleBan(u, reason){
+  if(!isCreator(ME)){toast('Только создатель может блокировать игроков');return;}
   var a=acc(u);if(!a)return;
-  if(a.role==='creator'){toast('Нельзя заблокировать создателя');return;}
-  a.active=!a.active;
-  if(!a.active)a.banned=nowT();
-  addLog(ME,'ban',(a.active?'Разблокировал':'Заблокировал')+' игрока '+u);
-  saveDB();renderAdmin();
+  if(u===ME){toast('Нельзя заблокировать собственный аккаунт');return;}
+  if(!a.active){
+    // разблокировка
+    a.active=true;a.banned=null;a.banBy=null;a.banReason=null;a.banAt=null;
+    addLog(ME,'unban','Разблокировал игрока '+u);
+    saveDB();renderAdmin();toast('Игрок '+u+' разблокирован');
+    return;
+  }
+  a.active=false;
+  a.banned=true;
+  a.banBy=ME;
+  a.banReason=reason||'Не указана';
+  a.banAt=nowT();
+  addLog(ME,'ban','Заблокировал игрока '+u+' (причина: '+(reason||'не указана')+')');
+  saveDB();renderAdmin();toast('Игрок '+u+' заблокирован');
+}
+function banModal(u){
+  var a=acc(u);if(!a)return;
+  modal(e('div','',
+    '<h3>⛔ Заблокировать · '+esc(u)+'</h3>'+
+    '<div class="field"><label>Причина блокировки</label><textarea id="banReason" rows="3" style="width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--ink)"></textarea></div>'+
+    '<div class="row"><button class="btn ghost grow" id="banCancel">Отмена</button><button class="btn danger grow" id="banOk">Заблокировать</button></div>'));
+  $('banCancel').onclick=function(){closeModal();};
+  $('banOk').onclick=function(){
+    var r=($('banReason').value||'').trim();
+    if(!r){$('banReason').style.borderColor='var(--danger)';toast('Введите причину');return;}
+    closeModal();
+    toggleBan(u,r);
+  };
 }
 function modal(html){$('modalBox').innerHTML='';$('modalBox').appendChild(html);$('modalBg').classList.add('show');}
 function closeModal(){$('modalBg').classList.remove('show');}
