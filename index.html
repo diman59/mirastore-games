@@ -262,7 +262,17 @@ var VIEW=null;
 var timer=null;
 
 /* ---------- storage ---------- */
-function loadDB(){try{var r=localStorage.getItem(STORE_KEY);if(r)DB=JSON.parse(r);}catch(e){}}
+function loadDB(){
+  try{var r=localStorage.getItem(STORE_KEY);if(r)DB=JSON.parse(r);}catch(e){}
+  // нормализация: поля, добавленные в новых версиях, могут отсутствовать в старых данных
+  if(!DB.accounts)DB.accounts={};
+  if(!Array.isArray(DB.listings))DB.listings=[];
+  if(!Array.isArray(DB.meetings))DB.meetings=[];
+  if(!Array.isArray(DB.log))DB.log=[];
+  if(!Array.isArray(DB.tickets))DB.tickets=[];
+  if(!Array.isArray(DB.rewards))DB.rewards=[];
+  if(!DB.nextId||typeof DB.nextId!=='number')DB.nextId=1000;
+}
 function saveDB(){try{localStorage.setItem(STORE_KEY,JSON.stringify(DB));}catch(e){}}
 function SESS(){try{var r=localStorage.getItem(SESS_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
 function setSess(u){try{localStorage.setItem(SESS_KEY,JSON.stringify({u:u}));}catch(e){}}
